@@ -1,5 +1,6 @@
 import prisma from '../config/prisma.js';
 import { resolveClip } from '../services/clip.service.js';
+import { syncYoutubeChannel } from '../services/youtubeSync.service.js';
 
 const movieSelect = { select: { id: true, slug: true, title: true, titleTh: true, mediaType: true, posterUrl: true } };
 const publicSelect = {
@@ -75,4 +76,13 @@ export async function remove(req, res, next) {
     if (err.code === 'P2025') return res.status(404).json({ error: 'not_found' });
     next(err);
   }
+}
+
+// ดึงคลิปใหม่จากช่อง YouTube ทันที (ปุ่มในหลังบ้าน)
+export async function syncYoutube(req, res, next) {
+  try {
+    if (!process.env.YT_CHANNEL_ID) return res.status(503).json({ error: 'no_channel' });
+    const added = await syncYoutubeChannel();
+    res.json({ added });
+  } catch (err) { next(err); }
 }

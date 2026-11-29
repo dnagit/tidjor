@@ -17,7 +17,8 @@
     "generate:reviews": "node scripts/generateReviews.js",
     "generate:news": "node scripts/generateNews.js",
     "generate:lists": "node scripts/generateLists.js",
-    "notify": "node scripts/runNotifications.js"
+    "notify": "node scripts/runNotifications.js",
+    "sync:youtube": "node scripts/syncYoutube.js"
   },
   "prisma": {
     "seed": "node prisma/seed.js"

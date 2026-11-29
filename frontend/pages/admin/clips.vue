@@ -41,6 +41,21 @@ async function add() {
   } finally { saving.value = false; }
 }
 
+// ===== ดึงคลิปจากช่อง YouTube ทันที (ปกติระบบดึงให้ทุกวัน 12:00) =====
+const syncing = ref(false);
+const syncMsg = ref('');
+async function syncYoutube() {
+  syncing.value = true;
+  syncMsg.value = 'กำลังดึงคลิปจาก YouTube...';
+  try {
+    const r = await api.post<{ added: number }>('/api/clips/admin/sync-youtube');
+    syncMsg.value = r.added ? `เพิ่มคลิปใหม่ ${r.added} คลิป ✓ (ตรวจว่าผูกเรื่องถูกไหมด้านล่าง)` : 'ไม่มีคลิปใหม่';
+    await refresh();
+  } catch (e: any) {
+    syncMsg.value = e?.data?.error === 'no_channel' ? 'ยังไม่ได้ตั้ง YT_CHANNEL_ID ใน backend/.env' : `เกิดข้อผิดพลาด: ${e?.data?.error || e.message}`;
+  } finally { syncing.value = false; }
+}
+
 // ===== แก้ไข =====
 async function patch(c: any, body: any) {
   await api.patch(`/api/clips/${c.id}`, body);
@@ -70,8 +85,13 @@ useSeoMeta({ title: 'จัดการคลิป', robots: 'noindex' });
 
 <template>
   <div class="max-w-4xl">
-    <h1 class="text-3xl font-bold mb-2">🎬 คลิป TikTok / YouTube</h1>
-    <p class="text-sm text-gray-600 mb-6">วางลิงก์คลิปที่โพสต์แล้ว เลือกหนัง/ซีรีส์ที่เกี่ยวข้อง → คลิปจะขึ้นในหน้าเรื่องนั้น หน้าแรก และหน้า /clips</p>
+    <div class="flex flex-wrap items-start justify-between gap-3 mb-2">
+      <h1 class="text-3xl font-bold">🎬 คลิป TikTok / YouTube</h1>
+      <button type="button" class="btn-outline text-sm" :disabled="syncing" @click="syncYoutube">{{ syncing ? 'กำลังดึง...' : '⟳ ดึงคลิปจาก YouTube ตอนนี้' }}</button>
+    </div>
+    <p class="text-sm text-gray-600 mb-1">วางลิงก์คลิปที่โพสต์แล้ว เลือกหนัง/ซีรีส์ที่เกี่ยวข้อง → คลิปจะขึ้นในหน้าเรื่องนั้น หน้าแรก และหน้า /clips</p>
+    <p class="text-xs text-gray-500 mb-6">คลิปจากช่อง YouTube ของติดจอ ระบบดึงให้อัตโนมัติทุกวัน 12:00 และให้ AI ผูกกับเรื่องที่เกี่ยวข้อง (เรื่องที่ไม่มั่นใจจะเว้นไว้ให้เลือกเอง)</p>
+    <p v-if="syncMsg" class="mb-4 text-sm bg-brand-50 rounded-lg px-3 py-2">{{ syncMsg }}</p>
 
     <!-- เพิ่มคลิป -->
     <section class="card p-5 mb-8 space-y-3">
