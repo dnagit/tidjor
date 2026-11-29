@@ -10,6 +10,7 @@ if (error.value && error.value.statusCode !== 404) {
 }
 if (!article.value) throw createError({ statusCode: 404, statusMessage: 'ไม่พบข่าว' });
 const a = article.value;
+useBreadcrumb([{ name: 'ข่าว', path: '/news' }, { name: a.title, path: `/news/${a.slug}` }]);
 
 // คลิปจากติดจอ (TikTok/YouTube) + VideoObject ให้ Google แสดงในผลค้นหาแบบวิดีโอ
 const { data: clips } = await useFetch<{ items: any[] }>('/api/clips', {

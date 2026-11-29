@@ -61,9 +61,26 @@ const siteUrl = config.public.siteUrl;
 const streamNames = [...new Set([...(m.watchProviders?.stream || []), ...(m.watchProviders?.free || [])].map((p: any) => p.name))];
 const shareImage = tmdbImg(m.backdropUrl, 'w1280') || tmdbImg(m.posterUrl, 'w780') || `${siteUrl.replace(/\/+$/, '')}/logo.jpg`;
 const watchText = streamNames.length ? `ดูได้ที่ ${streamNames.slice(0, 3).join(', ')} · ` : '';
+// ชื่อหน้าให้ตรงกับคำที่คนไทยค้น: "รีวิว", "ดูได้ที่ไหน", "เรื่องย่อ", "เข้าฉายเมื่อไหร่"
+const seoName = m.titleTh || m.title;
+const seoYear = m.releaseDate ? new Date(m.releaseDate).getFullYear() : '';
+const notOut = m.releaseDate && new Date(m.releaseDate).getTime() > Date.now();
+const kindTh = isTv ? 'ซีรีส์' : 'หนัง';
+const seoTitle = notOut
+  ? `${seoName}${seoYear ? ` (${seoYear})` : ''} ${isTv ? 'ออนเมื่อไหร่' : 'เข้าฉายเมื่อไหร่'} เรื่องย่อ ตัวอย่าง`
+  : `${seoName}${seoYear ? ` (${seoYear})` : ''} ${isTv ? 'ซีรีส์ ' : ''}รีวิว เรื่องย่อ ดูได้ที่ไหน`;
+const seoDesc = [
+  watchText.replace(/ · $/, ''),
+  `${kindTh}${seoName}${seoYear ? ` (${seoYear})` : ''}`,
+  m.overview ? `เรื่องย่อ: ${m.overview}` : `อ่านรีวิวและคะแนน${kindTh}เรื่องนี้จากคนไทย`,
+].filter(Boolean).join(' · ').slice(0, 300);
+
+// หน้าที่ยังมีแค่ข้อมูลภาษาอังกฤษ (ไม่มีเรื่องย่อไทย/รีวิว/ข่าว/คลิป) → ไม่ให้ Google เก็บไว้ก่อน (ยังตามลิงก์ได้)
+if (m.indexable === false) useHead({ meta: [{ name: 'robots', content: 'noindex, follow' }] });
+
 useSeoMeta({
-  title: `${m.titleTh || m.title} (${m.releaseDate ? new Date(m.releaseDate).getFullYear() : ''})`,
-  description: `${watchText}${m.overview || `รีวิวและให้คะแนน${isTv ? 'ซีรีส์' : 'หนัง'} ${m.title}`}`.slice(0, 300),
+  title: seoTitle,
+  description: seoDesc,
   ogTitle: `${m.titleTh || m.title} - ติดจอ`,
   ogDescription: m.overview,
   ogImage: shareImage,
@@ -120,8 +137,23 @@ const schema: Record<string, any> = {
     reviewRating: { '@type': 'Rating', ratingValue: r.rating, bestRating: 10, worstRating: 1 },
   })) : undefined,
 };
+const crumbBase = siteUrl.replace(/\/+$/, '');
 useHead({
-  script: [{ type: 'application/ld+json', innerHTML: JSON.stringify(schema) }],
+  script: [
+    { type: 'application/ld+json', innerHTML: JSON.stringify(schema) },
+    {
+      type: 'application/ld+json',
+      innerHTML: JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'ติดจอ', item: `${crumbBase}/` },
+          { '@type': 'ListItem', position: 2, name: isTv ? 'ซีรีส์' : 'หนัง', item: `${crumbBase}${isTv ? '/series' : '/movies?type=movie'}` },
+          { '@type': 'ListItem', position: 3, name: seoName, item: pageUrl },
+        ],
+      }),
+    },
+  ],
 });
 
 // ===== Review form =====

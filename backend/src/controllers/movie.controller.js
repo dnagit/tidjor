@@ -109,14 +109,33 @@ export async function suggest(req, res, next) {
   } catch (err) { next(err); }
 }
 
-// slug ทั้งหมดสำหรับ sitemap.xml ใน request เดียว (list API จำกัด 50 ต่อหน้า)
+// หน้าที่ "มีเนื้อหาพอ" ให้ Google เก็บ: มีเรื่องย่อภาษาไทย / มีรีวิว / มีข่าว / มีคลิป
+// หน้าที่มีแค่ข้อมูลภาษาอังกฤษจาก TMDB → noindex + ไม่อยู่ใน sitemap (Google มองว่าเนื้อหาบาง)
+const THAI = /[\u0E00-\u0E7F]/;
+async function isIndexable(movie) {
+  if (THAI.test(movie.overviewTh || '') || THAI.test(movie.overview || '') || movie.reviewCount > 0) return true;
+  const [news, clips] = await Promise.all([
+    prisma.newsArticle.count({ where: { movieId: movie.id, isPublished: true } }),
+    prisma.clip.count({ where: { movieId: movie.id, isPublished: true } }),
+  ]);
+  return news + clips > 0;
+}
+
+// slug ทั้งหมดสำหรับ sitemap.xml ใน request เดียว (list API จำกัด 50 ต่อหน้า) — เฉพาะหน้าที่ indexable
 export async function sitemap(req, res, next) {
   try {
-    const items = await prisma.movie.findMany({
-      where: { isPublished: true },
-      select: { slug: true, mediaType: true, updatedAt: true },
-      orderBy: { releaseDate: { sort: 'desc', nulls: 'last' } },
-    });
+    const items = await prisma.$queryRaw`
+      SELECT m.slug, m."mediaType", m."updatedAt"
+      FROM "Movie" m
+      WHERE m."isPublished" = true
+        AND (
+          coalesce(m."overviewTh", '') ~ '[ก-๙]'
+          OR coalesce(m.overview, '') ~ '[ก-๙]'
+          OR m."reviewCount" > 0
+          OR EXISTS (SELECT 1 FROM "NewsArticle" n WHERE n."movieId" = m.id AND n."isPublished" = true)
+          OR EXISTS (SELECT 1 FROM "Clip" c WHERE c."movieId" = m.id AND c."isPublished" = true)
+        )
+      ORDER BY m."releaseDate" DESC NULLS LAST`;
     res.set('Cache-Control', 'public, max-age=3600');
     res.json({ items });
   } catch (err) { next(err); }
@@ -169,6 +188,7 @@ export async function getBySlug(req, res, next) {
 
     res.json({
       ...movie,
+      indexable: await isIndexable(movie),
       genres: movie.genres.map(g => g.genre),
       reviews,
       userRating: { average: human._avg.rating || 0, count: human._count._all },

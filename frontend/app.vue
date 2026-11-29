@@ -17,6 +17,38 @@ const canonical = computed(() => {
 });
 
 useHead({ link: [{ rel: 'canonical', href: canonical }] });
+
+// ข้อมูลแบรนด์ทั้งเว็บ: Organization (โลโก้ + บัญชีโซเชียล) และ WebSite (ชื่อเว็บในผลค้นหา)
+const sameAs = [config.public.tiktokUrl, ...String(config.public.socialLinks || '').split(',')]
+  .map((s) => s.trim()).filter(Boolean);
+useHead({
+  script: [{
+    type: 'application/ld+json',
+    innerHTML: JSON.stringify({
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'Organization',
+          '@id': `${site}/#org`,
+          name: 'ติดจอ',
+          alternateName: 'Tid Jor',
+          url: `${site}/`,
+          logo: `${site}/icon-512.png`,
+          sameAs,
+        },
+        {
+          '@type': 'WebSite',
+          '@id': `${site}/#website`,
+          name: 'ติดจอ',
+          alternateName: ['Tid Jor', 'tid-jor.com'],
+          url: `${site}/`,
+          inLanguage: 'th-TH',
+          publisher: { '@id': `${site}/#org` },
+        },
+      ],
+    }),
+  }],
+});
 useSeoMeta({ ogUrl: canonical, ogSiteName: 'ติดจอ', ogLocale: 'th_TH' });
 </script>
 

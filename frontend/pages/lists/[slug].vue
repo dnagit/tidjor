@@ -5,6 +5,7 @@ const { data: list, error } = await useFetch<any>(`/api/lists/slug/${route.param
 if (error.value && error.value.statusCode !== 404) throw createError({ statusCode: 503, statusMessage: 'โหลดข้อมูลไม่สำเร็จ ลองใหม่อีกครั้ง' });
 if (!list.value) throw createError({ statusCode: 404, statusMessage: 'ไม่พบบทความ' });
 const l = list.value;
+useBreadcrumb([{ name: 'แนะนำหนังและซีรีส์', path: '/lists' }, { name: l.title, path: `/lists/${l.slug}` }]);
 
 const siteUrl = config.public.siteUrl.replace(/\/+$/, '');
 const image = tmdbImg(l.coverUrl, 'w1280');

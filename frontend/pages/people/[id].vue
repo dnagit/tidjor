@@ -19,6 +19,7 @@ const p = person.value;
 // URL ไม่ตรงกับรูปแบบหลัก (เช่น /people/1245 หรือชื่อสะกดผิด) → 301 ไป URL หลัก
 const path = personPath(p.id, p.name);
 if (route.path !== path) await navigateTo(path, { redirectCode: 301 });
+useBreadcrumb([{ name: p.name, path }]);
 
 // บทแสดงจริง (ไม่รวมไปเป็นตัวเอง/สารคดี) — นับและแสดงเป็นค่าเริ่มต้น
 const acting = p.credits.filter((c: any) => !c.isSelf);

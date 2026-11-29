@@ -51,6 +51,8 @@ export default defineNuxtConfig({
       gaId: process.env.NUXT_PUBLIC_GA_ID || '',
       contactEmail: process.env.NUXT_PUBLIC_CONTACT_EMAIL || '',
       tiktokUrl: process.env.NUXT_PUBLIC_TIKTOK_URL || 'https://www.tiktok.com/@tidjor',
+      // ลิงก์โซเชียลอื่น ๆ ของแบรนด์ (คั่นด้วย ,) — ใส่ใน Organization.sameAs ให้ Google รู้ว่าเป็นเจ้าเดียวกัน
+      socialLinks: process.env.NUXT_PUBLIC_SOCIAL_LINKS || '',
     },
   },
 
