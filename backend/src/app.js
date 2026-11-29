@@ -20,6 +20,7 @@ import peopleRoutes from './routes/people.routes.js';
 import newsRoutes from './routes/news.routes.js';
 import notificationRoutes from './routes/notification.routes.js';
 import listRoutes from './routes/list.routes.js';
+import clipRoutes from './routes/clip.routes.js';
 
 import { errorHandler, notFound } from './middleware/error.middleware.js';
 
@@ -82,6 +83,7 @@ app.use('/api/people', peopleRoutes);
 app.use('/api/news', newsRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/lists', listRoutes);
+app.use('/api/clips', clipRoutes);
 app.use('/api/admin', adminRoutes);
 
 // ===== Error handlers =====

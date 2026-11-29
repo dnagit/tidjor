@@ -177,6 +177,7 @@ model Movie {
   reviews   Review[]
   watchlist Watchlist[]
   news      NewsArticle[]
+  clips     Clip[]
 
   @@unique([tmdbId, mediaType])
   @@index([slug])
@@ -300,6 +301,7 @@ model NewsArticle {
 
   movie    Movie?        @relation(fields: [movieId], references: [id], onDelete: SetNull)
   comments NewsComment[]
+  clips    Clip[]
 
   @@index([isPublished, publishedAt])
   @@index([movieId])
@@ -318,6 +320,35 @@ model NewsComment {
 
   @@index([newsId, createdAt])
   @@index([userId])
+}
+
+// ============================================
+// CLIP — คลิปของติดจอจาก TikTok / YouTube (ฝังในเว็บ ไม่ได้เก็บไฟล์วิดีโอ)
+// ============================================
+
+model Clip {
+  id           String   @id @default(cuid())
+  url          String   @unique // ลิงก์เต็ม (หลังตามลิงก์ย่อแล้ว)
+  platform     String // tiktok | youtube
+  videoId      String
+  title        String
+  authorName   String?
+  thumbnailUrl String? // เก็บรูปไว้ที่ /uploads/clips (รูปจาก TikTok หมดอายุ)
+  movieId      String?
+  newsId       String?
+
+  isPublished Boolean  @default(true)
+  publishedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  movie Movie?       @relation(fields: [movieId], references: [id], onDelete: SetNull)
+  news  NewsArticle? @relation(fields: [newsId], references: [id], onDelete: SetNull)
+
+  @@unique([platform, videoId])
+  @@index([movieId])
+  @@index([newsId])
+  @@index([isPublished, publishedAt])
 }
 
 // ============================================

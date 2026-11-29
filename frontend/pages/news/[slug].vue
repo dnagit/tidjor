@@ -11,6 +11,30 @@ if (error.value && error.value.statusCode !== 404) {
 if (!article.value) throw createError({ statusCode: 404, statusMessage: 'ไม่พบข่าว' });
 const a = article.value;
 
+// คลิปจากติดจอ (TikTok/YouTube) + VideoObject ให้ Google แสดงในผลค้นหาแบบวิดีโอ
+const { data: clips } = await useFetch<{ items: any[] }>('/api/clips', {
+  baseURL: config.public.apiBase,
+  query: { newsId: a.id, limit: 12 },
+});
+if (clips.value?.items?.length) {
+  useHead({
+    script: clips.value.items.slice(0, 5).map((c: any) => ({
+      type: 'application/ld+json',
+      innerHTML: JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'VideoObject',
+        name: c.title,
+        description: c.title,
+        thumbnailUrl: [clipThumb(c, config.public.apiBase)].filter(Boolean),
+        uploadDate: c.publishedAt,
+        embedUrl: clipEmbedUrl(c).split('?')[0],
+        url: c.url,
+      }),
+    })),
+  });
+}
+
+
 // เนื้อข่าว: ย่อหน้าคั่นด้วยบรรทัดว่าง, "## " = หัวข้อย่อย (render เป็นข้อความล้วน ไม่ใช้ v-html)
 const blocks = computed(() => a.content.split(/\n{2,}/).map((b: string) => b.trim()).filter(Boolean)
   .map((b: string) => (b.startsWith('## ') ? { h: b.slice(3) } : { p: b })));
@@ -112,6 +136,8 @@ useHead({
         </ul>
       </section>
     </article>
+
+    <ClipRow class="mt-10" :clips="clips?.items || []" />
 
     <NewsComments :news-id="a.id" />
 

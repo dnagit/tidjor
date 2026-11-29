@@ -17,6 +17,7 @@ const [
   { data: lists },
   { data: upcoming },
   { data: koreanSeries },
+  { data: clips },
 ] = await Promise.all([
   // ยอดนิยมตอนนี้ — เฉพาะเรื่องใน 2 ปีล่าสุด (กันเรื่องเก่าที่ข้อมูลความนิยมค้างขึ้นมา)
   api({ sort: 'popularity', order: 'desc', from: ymd(Date.now() - 730 * 864e5), to: ymd(Date.now()), limit: 16 }),
@@ -33,6 +34,7 @@ const [
   // เข้าฉายเร็ว ๆ นี้ — 90 วันข้างหน้า ใกล้สุดก่อน
   api({ type: 'movie', from: ymd(Date.now()), to: ymd(Date.now() + 90 * 864e5), sort: 'releaseDate', order: 'asc', limit: 16 }),
   api({ type: 'tv', lang: 'ko', sort: 'popularity', order: 'desc', limit: 16 }),
+  api({ limit: 12 }, '/api/clips'),
 ]);
 
 // โหลดรูป banner (LCP) ทันทีตั้งแต่อ่าน <head> ไม่ต้องรอ parse ถึง <img>
@@ -63,6 +65,7 @@ const QUICK = [
   { to: '/series?lang=ko', label: 'ซีรีส์เกาหลี', icon: 'tv' },
   { to: '/series?lang=th', label: 'ซีรีส์ไทย', icon: 'tv' },
   { to: '/movies?lang=ja&genre=animation', label: 'อนิเมะ', icon: 'film' },
+  { to: '/clips', label: 'คลิป', icon: 'play' },
   { to: '/lists', label: 'ลิสต์แนะนำ', icon: 'layers' },
   { to: '/news', label: 'ข่าว', icon: 'news' },
 ];
@@ -102,6 +105,8 @@ const QUICK = [
     <MediaRow title="เข้าฉายเร็ว ๆ นี้" icon="calendar" to="/upcoming" :items="upcoming?.items || []" show-date />
     <MediaRow title="หนังเข้าใหม่" icon="film" to="/movies?type=movie&sort=releaseDate" :items="newReleases?.items || []" />
     <MediaRow title="ซีรีส์ใหม่" icon="tv" to="/series?sort=releaseDate" :items="newSeries?.items || []" />
+    <div class="max-w-7xl mx-auto px-4 py-6 md:py-8"><ClipRow :clips="clips?.items || []" show-movie more /></div>
+
     <MediaRow title="ยอดนิยมตอนนี้" icon="star" to="/movies?sort=popularity" :items="popular?.items || []" />
 
     <!-- ข่าวล่าสุด -->

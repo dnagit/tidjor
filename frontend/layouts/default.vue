@@ -7,6 +7,7 @@
     </main>
     <AppFooter />
     <MobileTabBar />
+    <ClipPlayer />
     <CookieBanner />
   </div>
 </template>

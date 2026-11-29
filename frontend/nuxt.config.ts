@@ -50,6 +50,7 @@ export default defineNuxtConfig({
       siteName: process.env.NUXT_PUBLIC_SITE_NAME || 'ติดจอ',
       gaId: process.env.NUXT_PUBLIC_GA_ID || '',
       contactEmail: process.env.NUXT_PUBLIC_CONTACT_EMAIL || '',
+      tiktokUrl: process.env.NUXT_PUBLIC_TIKTOK_URL || 'https://www.tiktok.com/@tidjor',
     },
   },
 

@@ -31,6 +31,30 @@ const { data: news } = await useFetch<{ items: any[] }>('/api/news', {
   query: { movieId: m.id, limit: 3 },
 });
 
+// คลิปจากติดจอ (TikTok/YouTube) + VideoObject ให้ Google แสดงในผลค้นหาแบบวิดีโอ
+const { data: clips } = await useFetch<{ items: any[] }>('/api/clips', {
+  baseURL: config.public.apiBase,
+  query: { movieId: m.id, limit: 12 },
+});
+if (clips.value?.items?.length) {
+  useHead({
+    script: clips.value.items.slice(0, 5).map((c: any) => ({
+      type: 'application/ld+json',
+      innerHTML: JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'VideoObject',
+        name: c.title,
+        description: c.title,
+        thumbnailUrl: [clipThumb(c, config.public.apiBase)].filter(Boolean),
+        uploadDate: c.publishedAt,
+        embedUrl: clipEmbedUrl(c).split('?')[0],
+        url: c.url,
+      }),
+    })),
+  });
+}
+
+
 // ===== SEO =====
 const siteUrl = config.public.siteUrl;
 // "ดูได้ที่ Netflix, Disney+" นำหน้าคำอธิบาย — คนค้น "เรื่อง X ดูได้ที่ไหน" เยอะ
@@ -286,6 +310,8 @@ function scrollTo(id: string) { document.getElementById(id)?.scrollIntoView({ be
         <div class="lg:hidden"><WatchProviders :providers="m.watchProviders" :title="m.titleTh || m.title" :is-tv="isTv" /></div>
 
         <div id="rate" class="scroll-mt-28"><QuickRate :movie="m" :my-rating="myRating" @rated="onRated" @write="openForm" /></div>
+
+        <ClipRow :clips="clips?.items || []" />
 
         <!-- ฟอร์มรีวิว -->
         <section v-if="showForm" id="review-form" class="card p-5 md:p-6">
