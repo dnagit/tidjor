@@ -46,14 +46,14 @@ watch(() => route.fullPath, () => { mobileOpen.value = false; searchOpen.value =
         <template v-if="auth.isAuthenticated">
           <NuxtLink v-if="auth.isModerator" to="/admin" class="btn-outline text-sm">Admin</NuxtLink>
           <NotificationBell />
-          <NuxtLink to="/watchlist" class="btn-ghost text-sm !px-2" title="Watchlist" aria-label="Watchlist"><Icon name="bookmark" class="w-5 h-5" /></NuxtLink>
+          <NuxtLink to="/watchlist" class="w-10 h-10 rounded-full flex items-center justify-center text-gray-700 hover:bg-gray-100 transition" title="Watchlist" aria-label="Watchlist"><Icon name="bookmark" class="w-[22px] h-[22px]" /></NuxtLink>
           <NuxtLink :to="`/u/${auth.user?.username}`" class="flex items-center gap-2">
             <img v-if="auth.user?.avatarUrl" :src="auth.user.avatarUrl" class="w-8 h-8 rounded-full shrink-0" />
             <div v-else class="w-8 h-8 rounded-full bg-brand-500 text-white flex items-center justify-center font-bold text-sm">
               {{ auth.user?.displayName?.[0]?.toUpperCase() }}
             </div>
           </NuxtLink>
-          <NuxtLink to="/account" class="btn-ghost text-sm !px-2" title="ตั้งค่าบัญชี" aria-label="ตั้งค่าบัญชี">⚙️</NuxtLink>
+          <NuxtLink to="/account" class="w-10 h-10 rounded-full flex items-center justify-center text-gray-700 hover:bg-gray-100 transition" title="ตั้งค่าบัญชี" aria-label="ตั้งค่าบัญชี"><Icon name="settings" class="w-[22px] h-[22px]" /></NuxtLink>
           <button @click="auth.logout()" class="btn-ghost text-sm">ออก</button>
         </template>
         <template v-else>
