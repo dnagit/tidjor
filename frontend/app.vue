@@ -13,7 +13,8 @@ const canonical = computed(() => {
     if (typeof v === 'string' && v && !(key === 'page' && v === '1')) params.set(key, v);
   }
   const qs = params.toString();
-  return `${site}${route.path}${qs ? `?${qs}` : ''}`;
+  const path = route.path.replace(/\/+$/, '') || '/'; // /movies/ กับ /movies = หน้าเดียวกัน
+  return `${site}${path}${qs ? `?${qs}` : ''}`;
 });
 
 useHead({ link: [{ rel: 'canonical', href: canonical }] });

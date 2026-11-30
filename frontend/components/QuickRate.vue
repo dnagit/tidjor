@@ -25,7 +25,7 @@ onMounted(() => {
 watch(() => props.myRating, (v) => { if (v) rating.value = v; });
 
 async function rate(n: number) {
-  if (!auth.isAuthenticated) return navigateTo(`/auth/login?next=${encodeURIComponent(route.fullPath)}`);
+  if (!(await auth.ensure())) return navigateTo(`/auth/login?next=${encodeURIComponent(route.fullPath)}`);
   rating.value = n;
   saving.value = true;
   try {

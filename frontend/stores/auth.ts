@@ -9,6 +9,8 @@ interface User {
   role: 'USER' | 'MODERATOR' | 'ADMIN';
 }
 
+let hydrating: Promise<void> | null = null;
+
 export const useAuthStore = defineStore('auth', {
   state: () => ({
     user: null as User | null,
@@ -89,14 +91,23 @@ export const useAuthStore = defineStore('auth', {
       if (process.client) localStorage.removeItem('tj_token');
     },
 
-    async hydrate() {
-      if (!process.client) return;
-      const t = localStorage.getItem('tj_token');
-      if (t) {
+    // เรียกพร้อมกันหลายที่ได้ (plugin, middleware, ปุ่มที่ต้องล็อกอิน) — ทำงานจริงรอบเดียว
+    hydrate(): Promise<void> {
+      if (!process.client) return Promise.resolve();
+      hydrating ||= (async () => {
+        const t = localStorage.getItem('tj_token');
+        if (!t) return;
         this.accessToken = t;
         try { await this.fetchMe(); }
         catch { await this.refresh(); }
-      }
+      })().finally(() => { hydrating = null; });
+      return hydrating;
+    },
+
+    // ใช้ก่อนทำสิ่งที่ต้องล็อกอิน: กดเร็วก่อนกู้สถานะเสร็จ → รอก่อน ไม่เด้งไปหน้าเข้าสู่ระบบทั้งที่ล็อกอินอยู่
+    async ensure(): Promise<boolean> {
+      if (!this.user) await this.hydrate();
+      return !!this.user;
     },
 
     loginWithProvider(provider: 'google' | 'facebook' | 'line') {

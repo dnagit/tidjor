@@ -190,8 +190,8 @@ function openForm() {
 }
 
 async function submitReview() {
-  if (!auth.isAuthenticated) {
-    return navigateTo(`/auth/login?next=${route.fullPath}`);
+  if (!(await auth.ensure())) {
+    return navigateTo(`/auth/login?next=${encodeURIComponent(route.fullPath)}`);
   }
   try {
     await api.post('/api/reviews', { movieId: m.id, ...form.value });
@@ -207,7 +207,7 @@ async function submitReview() {
 // กดครั้งแรก = เพิ่ม, กดอีกที = เอาออก (ปุ่มบอกสถานะ ไม่ต้องมี alert)
 const watchBusy = ref(false);
 async function toggleWatchlist() {
-  if (!auth.isAuthenticated) return navigateTo(`/auth/login?next=${encodeURIComponent(route.fullPath)}`);
+  if (!(await auth.ensure())) return navigateTo(`/auth/login?next=${encodeURIComponent(route.fullPath)}`);
   watchBusy.value = true;
   try {
     if (inWatchlist.value) {

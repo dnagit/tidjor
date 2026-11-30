@@ -36,6 +36,9 @@ app.use(cors({
   credentials: true,
 }));
 
+// ข้อมูล JSON ไม่ใช่หน้าเว็บ → ไม่ให้ Google เก็บเป็นหน้า (ยังเรียกใช้ตอน render หน้าได้ จึงไม่บล็อกใน robots.txt)
+app.use('/api', (req, res, next) => { res.set('X-Robots-Tag', 'noindex'); next(); });
+
 // ===== Rate limit =====
 // server อยู่หลัง Cloudflare → nginx: req.ip เป็น IP ของ proxy เหมือนกันทุก request
 // ถ้านับตาม req.ip ผู้ใช้ทั้งเว็บ (รวม Googlebot) จะใช้โควตาเดียวกัน → 429 ทั้งเว็บ
