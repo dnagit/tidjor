@@ -2,12 +2,32 @@ import prisma from '../config/prisma.js';
 
 export async function list(req, res, next) {
   try {
-    const genres = await prisma.genre.findMany({
-      orderBy: { nameTh: 'asc' },
-      include: { _count: { select: { movies: true } } },
-    });
+    const [genres, byGenre, byLang] = await Promise.all([
+      prisma.genre.findMany({
+        orderBy: { nameTh: 'asc' },
+        include: { _count: { select: { movies: true } } },
+      }),
+      // จำนวนเรื่องแยกหนัง/ซีรีส์ — TMDB ใช้ชุดหมวดของซีรีส์คนละชุดกับหนัง (เช่น ซีรีส์ไม่มีหมวดสยองขวัญ)
+      prisma.$queryRaw`
+        SELECT mg."genreId" AS id, m."mediaType"::text AS type, count(*)::int AS n
+        FROM "MovieGenre" mg JOIN "Movie" m ON m.id = mg."movieId"
+        WHERE m."isPublished" = true GROUP BY 1, 2`,
+      prisma.$queryRaw`
+        SELECT "originalLanguage" AS lang, "mediaType"::text AS type, count(*)::int AS n
+        FROM "Movie" WHERE "isPublished" = true AND "originalLanguage" IS NOT NULL GROUP BY 1, 2`,
+    ]);
+    const countOf = (id, type) => byGenre.find((r) => r.id === id && r.type === type)?.n || 0;
+    const langCounts = { movie: {}, tv: {} };
+    for (const r of byLang) langCounts[r.type][r.lang] = r.n;
     res.json({
-      items: genres.map((g) => ({ ...g, movieCount: g._count.movies, _count: undefined })),
+      items: genres.map((g) => ({
+        ...g,
+        movieCount: g._count.movies,
+        filmCount: countOf(g.id, 'movie'),
+        tvCount: countOf(g.id, 'tv'),
+        _count: undefined,
+      })),
+      langCounts,
     });
   } catch (err) { next(err); }
 }

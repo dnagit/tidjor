@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import prisma from '../config/prisma.js';
 import slugify from 'slugify';
 import * as tmdb from '../services/tmdb.service.js';
@@ -75,7 +76,9 @@ export async function list(req, res, next) {
       items = all.slice(skip, skip + take);
     } else {
       const allowedSorts = ['popularity', 'averageRating', 'releaseDate', 'createdAt', 'reviewCount'];
-      const orderBy = { [allowedSorts.includes(sort) ? sort : 'popularity']: order === 'asc' ? 'asc' : 'desc' };
+      const sortKey = allowedSorts.includes(sort) ? sort : 'popularity';
+      // ต่อท้ายด้วย id — ไม่งั้นเรื่องที่ค่าเท่ากันสลับที่ไปมาระหว่างหน้า (เห็นซ้ำ/หายไปตอนเปลี่ยนหน้า)
+      const orderBy = [{ [sortKey]: order === 'asc' ? 'asc' : 'desc' }, { id: 'asc' }];
       [items, total] = await Promise.all([
         prisma.movie.findMany({ where, orderBy, take, skip, select }),
         prisma.movie.count({ where }),
@@ -119,6 +122,47 @@ async function isIndexable(movie) {
     prisma.clip.count({ where: { movieId: movie.id, isPublished: true } }),
   ]);
   return news + clips > 0;
+}
+
+// เรื่องที่คล้ายกัน — ประเภทเดียวกัน ร่วมหมวดมากสุด ภาษาเดียวกัน ปีใกล้กัน (กระจายลิงก์ไปหลายเรื่อง ไม่ใช่แค่เรื่องดัง)
+// เอาเฉพาะหน้าที่ให้ Google เก็บ (มีเรื่องย่อไทย/รีวิว) — เงื่อนไขเดียวกับ isIndexable
+export async function similar(req, res, next) {
+  try {
+    const limit = Math.min(Math.max(Number(req.query.limit) || 12, 1), 24);
+    const m = await prisma.movie.findUnique({
+      where: { slug: req.params.slug },
+      select: { id: true, mediaType: true, originalLanguage: true, releaseDate: true, director: true, genres: { select: { genreId: true } } },
+    });
+    if (!m) return res.status(404).json({ error: 'not_found' });
+    const genreIds = m.genres.map((g) => g.genreId);
+    if (!genreIds.length) return res.json({ items: [] });
+    const year = (m.releaseDate || new Date()).getFullYear();
+
+    const rows = await prisma.$queryRaw`
+      SELECT m.id
+      FROM "MovieGenre" mg JOIN "Movie" m ON m.id = mg."movieId"
+      WHERE mg."genreId" IN (${Prisma.join(genreIds)})
+        AND m.id <> ${m.id}
+        AND m."mediaType"::text = ${m.mediaType}
+        AND m."isPublished" = true AND m."posterUrl" IS NOT NULL
+        AND (coalesce(m."overviewTh", '') ~ '[ก-๙]' OR coalesce(m.overview, '') ~ '[ก-๙]' OR m."reviewCount" > 0)
+      GROUP BY m.id
+      ORDER BY count(*) * 3
+        + CASE WHEN m."originalLanguage" = ${m.originalLanguage || ''} THEN 3 ELSE 0 END
+        + CASE WHEN m.director <> '' AND m.director = ${m.director || ''} THEN 8 ELSE 0 END
+        - least(abs(coalesce(extract(year FROM m."releaseDate"), 1900)::int - ${year}::int), 30) * 0.3
+        + ln(1 + greatest(m.popularity, 0)) * 0.3 DESC, m.id
+      LIMIT ${limit}`;
+    const found = await prisma.movie.findMany({
+      where: { id: { in: rows.map((r) => r.id) } },
+      select: {
+        id: true, slug: true, title: true, titleTh: true, posterUrl: true, releaseDate: true,
+        averageRating: true, ratingCount: true, reviewCount: true, mediaType: true, numberOfSeasons: true,
+      },
+    });
+    const byId = new Map(found.map((x) => [x.id, x]));
+    res.json({ items: rows.map((r) => byId.get(r.id)).filter(Boolean) });
+  } catch (err) { next(err); }
 }
 
 // slug ทั้งหมดสำหรับ sitemap.xml ใน request เดียว (list API จำกัด 50 ต่อหน้า) — เฉพาะหน้าที่ indexable

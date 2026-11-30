@@ -31,6 +31,11 @@ const { data: news } = await useFetch<{ items: any[] }>('/api/news', {
   query: { movieId: m.id, limit: 3 },
 });
 
+// เรื่องที่คล้ายกัน — ลิงก์ภายในให้คนดูต่อและให้ Google เจอหน้าอื่น
+const { data: similar } = await useFetch<{ items: any[] }>(`/api/movies/slug/${encodeURIComponent(m.slug)}/similar`, {
+  baseURL: config.public.apiBase,
+});
+
 // คลิปจากติดจอ (TikTok/YouTube) + VideoObject ให้ Google แสดงในผลค้นหาแบบวิดีโอ
 const { data: clips } = await useFetch<{ items: any[] }>('/api/clips', {
   baseURL: config.public.apiBase,
@@ -291,7 +296,7 @@ function scrollTo(id: string) { document.getElementById(id)?.scrollIntoView({ be
           </div>
 
           <div class="flex flex-wrap gap-1.5 mt-3">
-            <span v-for="g in m.genres" :key="g.id" class="rounded-full bg-white/10 px-2.5 py-0.5 text-xs text-white/80">{{ g.nameTh }}</span>
+            <NuxtLink v-for="g in m.genres" :key="g.id" :to="landingPath({ type: isTv ? 'tv' : 'movie', genre: g.slug })" class="rounded-full bg-white/10 hover:bg-white/20 px-2.5 py-0.5 text-xs text-white/80 hover:text-white transition">{{ g.nameTh }}</NuxtLink>
           </div>
 
           <!-- เรื่องย่อ (เดสก์ท็อปอยู่ในส่วนหัว) -->
@@ -434,6 +439,8 @@ function scrollTo(id: string) { document.getElementById(id)?.scrollIntoView({ be
         </section>
       </aside>
     </div>
+
+    <MediaRow :title="isTv ? 'ซีรีส์ที่คล้ายกัน' : 'หนังที่คล้ายกัน'" :icon="isTv ? 'tv' : 'film'" :items="similar?.items || []" />
 
     <!-- ===== ตัวอย่าง (popup) ===== -->
     <Teleport to="body">

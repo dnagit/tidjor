@@ -16,7 +16,8 @@ export default defineNuxtPlugin(() => {
     const saved = localStorage.getItem(KEY);
     if (saved === 'all' || saved === 'necessary') consent.value = saved;
   } catch { /* private mode */ }
-  ready.value = true;
+  // แสดงแถบหลัง mount — ถ้าแสดงก่อน หน้าจะไม่ตรงกับที่ server ส่งมา (hydration mismatch ทุกหน้า)
+  useNuxtApp().hook('app:mounted', () => { ready.value = true; });
 
   if (!id) return;
   let loaded = false;

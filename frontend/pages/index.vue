@@ -66,7 +66,7 @@ const QUICK = [
   { to: '/series', label: 'ซีรีส์', icon: 'tv' },
   { to: '/series?lang=ko', label: 'ซีรีส์เกาหลี', icon: 'tv' },
   { to: '/series?lang=th', label: 'ซีรีส์ไทย', icon: 'tv' },
-  { to: '/movies?lang=ja&genre=animation', label: 'อนิเมะ', icon: 'film' },
+  { to: '/movies?type=movie&genre=animation&lang=ja', label: 'อนิเมะ', icon: 'film' },
   { to: '/clips', label: 'คลิป', icon: 'play' },
   { to: '/lists', label: 'ลิสต์แนะนำ', icon: 'layers' },
   { to: '/news', label: 'ข่าว', icon: 'news' },

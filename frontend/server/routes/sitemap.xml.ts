@@ -1,3 +1,5 @@
+import { HIDDEN_GENRES, LANG_NAMES, landingPath } from '../../utils/landing';
+
 // /sitemap.xml — หน้าหลัก + ข่าว + หน้าหนัง (/movies) และซีรีส์ (/series) ทุกเรื่อง (ดึง slug ทั้งหมดจาก /api/movies/sitemap ครั้งเดียว)
 interface SitemapItem { slug: string; mediaType: 'movie' | 'tv'; updatedAt: string }
 
@@ -41,6 +43,23 @@ export default defineEventHandler(async (event) => {
     }
   } catch {
     // ถ้า API ล่ม → ส่ง sitemap เฉพาะหน้า static (ไม่ให้ทั้ง sitemap พัง) และไม่ให้ cache นาน
+    setHeader(event, 'Cache-Control', 'public, max-age=300');
+  }
+
+  // หน้ารวมตามหมวด/ภาษา ("หนังสยองขวัญ", "ซีรีส์เกาหลี") — เฉพาะที่มีเรื่องพอ
+  try {
+    const MIN = 12;
+    const g = await $fetch<{ items: any[]; langCounts: Record<string, Record<string, number>> }>(`${api}/api/genres`);
+    for (const type of ['movie', 'tv'] as const) {
+      for (const x of g.items) {
+        const n = type === 'tv' ? x.tvCount : x.filmCount;
+        if (n >= MIN && !HIDDEN_GENRES.includes(x.slug)) urls.push({ loc: `${site}${landingPath({ type, genre: x.slug })}`, priority: '0.7' });
+      }
+      for (const lang of Object.keys(LANG_NAMES)) {
+        if ((g.langCounts?.[type]?.[lang] || 0) >= MIN) urls.push({ loc: `${site}${landingPath({ type, lang })}`, priority: '0.7' });
+      }
+    }
+  } catch {
     setHeader(event, 'Cache-Control', 'public, max-age=300');
   }
 
