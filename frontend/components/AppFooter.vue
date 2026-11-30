@@ -82,6 +82,7 @@ const year = new Date().getFullYear();
             <li><NuxtLink to="/privacy" class="hover:text-brand-400 transition">นโยบายความเป็นส่วนตัว</NuxtLink></li>
             <li><button type="button" class="hover:text-brand-400 transition" @click="reset()">ตั้งค่าคุกกี้</button></li>
             <li v-if="hasContact"><ContactEmail label="ติดต่อเรา" class="hover:text-brand-400 transition cursor-pointer" /></li>
+            <li><NuxtLink to="/advertise" class="hover:text-brand-400 transition">ติดต่อโฆษณา</NuxtLink></li>
             <li><NuxtLink to="/auth/register" class="hover:text-brand-400 transition">สมัครสมาชิก</NuxtLink></li>
           </ul>
         </div>

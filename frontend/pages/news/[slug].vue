@@ -142,6 +142,8 @@ useHead({
 
     <NewsComments :news-id="a.id" />
 
+    <AdSpace from="news" class="!px-0 mt-8" />
+
     <section v-if="a.related?.length" class="mt-12">
       <h2 class="text-xl font-bold mb-4">ข่าวล่าสุด</h2>
       <div class="grid sm:grid-cols-2 gap-4">

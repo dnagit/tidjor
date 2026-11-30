@@ -255,6 +255,8 @@ useBreadcrumb([
       </template>
       <a v-if="page < data.totalPages" :href="pageHref(page + 1)" rel="next" class="page-link" aria-label="หน้าถัดไป" @click="onLink($event, () => { page++; })">→</a>
     </nav>
+
+    <AdSpace from="listing" class="!px-0 mt-6" />
   </div>
 </template>
 

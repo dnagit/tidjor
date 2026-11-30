@@ -51,6 +51,8 @@ export default defineNuxtConfig({
       gaId: process.env.NUXT_PUBLIC_GA_ID || '',
       // base64 ของอีเมลติดต่อ (ดู components/ContactEmail.vue) — ไม่ส่งอีเมลตรง ๆ ไปในหน้าเว็บ
       contactKey: Buffer.from(process.env.NUXT_PUBLIC_CONTACT_EMAIL || '').toString('base64'),
+      // อีเมลติดต่อโฆษณา (base64) — เปลี่ยนได้ด้วย ADS_EMAIL ใน .env แล้ว build ใหม่
+      adsKey: process.env.ADS_EMAIL ? Buffer.from(process.env.ADS_EMAIL).toString('base64') : 'c2hldnNoZW5rbzgwMEBnbWFpbC5jb20=',
       tiktokUrl: process.env.NUXT_PUBLIC_TIKTOK_URL || 'https://www.tiktok.com/@tidjor',
       // ลิงก์โซเชียลอื่น ๆ ของแบรนด์ (คั่นด้วย ,) — ใส่ใน Organization.sameAs ให้ Google รู้ว่าเป็นเจ้าเดียวกัน
       socialLinks: process.env.NUXT_PUBLIC_SOCIAL_LINKS || '',

@@ -111,6 +111,8 @@ const QUICK = [
 
     <MediaRow title="ยอดนิยมตอนนี้" icon="star" to="/movies?sort=popularity" :items="popular?.items || []" />
 
+    <AdSpace from="home" />
+
     <!-- ข่าวล่าสุด -->
     <section v-if="news?.items?.length" class="max-w-7xl mx-auto px-4 py-6 md:py-8">
       <div class="flex items-center justify-between mb-3 md:mb-4">

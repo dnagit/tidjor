@@ -440,6 +440,7 @@ function scrollTo(id: string) { document.getElementById(id)?.scrollIntoView({ be
       </aside>
     </div>
 
+    <AdSpace from="movie" />
     <MediaRow :title="isTv ? 'ซีรีส์ที่คล้ายกัน' : 'หนังที่คล้ายกัน'" :icon="isTv ? 'tv' : 'film'" :items="similar?.items || []" />
 
     <!-- ===== ตัวอย่าง (popup) ===== -->
