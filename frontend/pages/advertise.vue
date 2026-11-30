@@ -9,17 +9,6 @@ const BRIEF = ['ชื่อแบรนด์หรือบริษัท', '
 const subject = 'สนใจลงโฆษณากับติดจอ';
 const body = `สวัสดีทีมงานติดจอ\r\n\r\n${BRIEF.map((b) => `${b}: `).join('\r\n')}\r\n`;
 
-const key = useRuntimeConfig().public.adsKey as string;
-const copied = ref(false);
-async function copy() {
-  try {
-    await navigator.clipboard.writeText(atob(key));
-    copied.value = true;
-    track('ads_contact', { method: 'copy' });
-    setTimeout(() => { copied.value = false; }, 2000);
-  } catch { /* เบราว์เซอร์ไม่อนุญาต — อีเมลยังเลือกคัดลอกเองได้ */ }
-}
-
 useSeoMeta({
   title: 'ติดต่อลงโฆษณา',
   description: 'ลงโฆษณากับติดจอ เว็บไซต์รีวิวหนังและซีรีส์ของไทย แบนเนอร์ บทความสปอนเซอร์ และคลิปสั้น ติดต่อสอบถามรายละเอียดได้ทางอีเมล',
@@ -34,17 +23,7 @@ useSeoMeta({
       <div class="max-w-5xl mx-auto px-4 py-12 md:py-16">
         <h1 class="font-display text-3xl md:text-4xl font-bold leading-tight">ลงโฆษณากับติดจอ</h1>
         <p class="mt-3 max-w-xl text-white/75 leading-relaxed">ให้แบรนด์ของคุณอยู่ตรงหน้าคนที่กำลังเลือกว่าจะดูอะไรต่อ</p>
-        <div class="mt-7 rounded-xl2 bg-white/10 p-5 md:p-6 max-w-xl">
-          <p class="text-sm text-white/60">อีเมลติดต่อโฆษณา</p>
-          <p class="mt-1 text-lg md:text-xl font-bold break-all"><ContactEmail ads :subject="subject" :body="body" class="text-brand-400 hover:underline" @click="track('ads_contact', { method: 'email' })" /></p>
-          <div class="mt-4 flex flex-wrap gap-2">
-            <ContactEmail ads label="ส่งอีเมล" :subject="subject" :body="body"
-              class="rounded-full bg-brand-500 px-5 py-2.5 text-sm font-bold text-ink hover:bg-brand-400 transition cursor-pointer" @click="track('ads_contact', { method: 'email' })" />
-            <button type="button" class="rounded-full border border-white/30 px-5 py-2.5 text-sm font-semibold hover:bg-white/10 transition" aria-live="polite" @click="copy">
-              {{ copied ? 'คัดลอกแล้ว' : 'คัดลอกอีเมล' }}
-            </button>
-          </div>
-        </div>
+        <ContactBox ads class="mt-7" label="อีเมลติดต่อโฆษณา" :subject="subject" :body="body" />
       </div>
     </section>
 

@@ -14,6 +14,7 @@ export default defineEventHandler((event) => {
 - [หนัง / Movies](${site}/movies?type=movie): ค้นหาและกรองหนังทั้งหมด (ตามหมวดหมู่ ปี คะแนน)
 - [ซีรีส์ / TV series](${site}/series): ค้นหาและกรองซีรีส์ทั้งหมด
 - [รีวิว / Reviews](${site}/reviews): ฟีดรีวิวล่าสุด
+- [ติดต่อเรา / Contact](${site}/contact): แจ้งข้อมูลผิด ปัญหาการใช้งาน และติดต่อโฆษณา
 
 ## โครงสร้าง URL (URL patterns)
 - รายละเอียดหนัง: ${site}/movies/{slug} (JSON-LD แบบ Movie)

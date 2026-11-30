@@ -1,7 +1,6 @@
 <script setup lang="ts">
 const { reset } = useConsent();
 const config = useRuntimeConfig();
-const hasContact = !!config.public.contactKey;
 
 // ลิงก์โซเชียลของแบรนด์: TikTok + NUXT_PUBLIC_SOCIAL_LINKS (Facebook / YouTube ฯลฯ)
 const links = [config.public.tiktokUrl, ...String(config.public.socialLinks || '').split(',')]
@@ -81,7 +80,7 @@ const year = new Date().getFullYear();
           <ul class="space-y-2.5 text-sm">
             <li><NuxtLink to="/privacy" class="hover:text-brand-400 transition">นโยบายความเป็นส่วนตัว</NuxtLink></li>
             <li><button type="button" class="hover:text-brand-400 transition" @click="reset()">ตั้งค่าคุกกี้</button></li>
-            <li v-if="hasContact"><ContactEmail label="ติดต่อเรา" class="hover:text-brand-400 transition cursor-pointer" /></li>
+            <li><NuxtLink to="/contact" class="hover:text-brand-400 transition">ติดต่อเรา</NuxtLink></li>
             <li><NuxtLink to="/advertise" class="hover:text-brand-400 transition">ติดต่อโฆษณา</NuxtLink></li>
             <li><NuxtLink to="/auth/register" class="hover:text-brand-400 transition">สมัครสมาชิก</NuxtLink></li>
           </ul>
