@@ -10,21 +10,31 @@ export async function publicProfile(req, res, next) {
       select: {
         id: true, username: true, displayName: true, avatarUrl: true, bio: true, isBot: true,
         createdAt: true,
-        _count: { select: { reviews: true, comments: true, watchlist: true } },
       },
     });
     if (!user) return res.status(404).json({ error: 'not_found' });
 
-    const reviews = await prisma.review.findMany({
-      where: { userId: user.id, isPublished: true, isHidden: false, content: { not: '' } },
-      orderBy: { createdAt: 'desc' },
-      take: 20,
-      include: {
-        movie: { select: { id: true, slug: true, title: true, titleTh: true, posterUrl: true, mediaType: true } },
-      },
-    });
+    // รีวิว = มีข้อความ · คะแนน = ทุกเรื่องที่ให้คะแนน (รวมแบบกดดาวอย่างเดียว) — ไม่นับเรื่องที่ซ่อนไปแล้ว
+    const rated = { userId: user.id, isPublished: true, isHidden: false, movie: { isPublished: true } };
+    const written = { ...rated, content: { not: '' } };
+    const [reviews, reviewCount, ratings, commentCount] = await Promise.all([
+      prisma.review.findMany({
+        where: written,
+        orderBy: { createdAt: 'desc' },
+        take: 20,
+        include: {
+          movie: { select: { id: true, slug: true, title: true, titleTh: true, posterUrl: true, mediaType: true } },
+        },
+      }),
+      prisma.review.count({ where: written }),
+      prisma.review.aggregate({ where: rated, _count: { _all: true }, _avg: { rating: true } }),
+      prisma.comment.count({ where: { userId: user.id, isHidden: false } }),
+    ]);
 
-    res.json({ user, reviews });
+    res.json({
+      user, reviews,
+      stats: { reviews: reviewCount, ratings: ratings._count._all, average: ratings._avg.rating || 0, comments: commentCount },
+    });
   } catch (err) { next(err); }
 }
 
