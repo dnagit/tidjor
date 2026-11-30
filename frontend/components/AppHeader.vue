@@ -26,14 +26,14 @@ watch(() => route.fullPath, () => { mobileOpen.value = false; searchOpen.value =
         <NuxtLink to="/movies?type=movie" class="btn-ghost text-sm">หนัง</NuxtLink>
         <NuxtLink to="/series" class="btn-ghost text-sm">ซีรีส์</NuxtLink>
         <NuxtLink to="/movies?sort=popularity" class="btn-ghost text-sm hidden xl:inline-flex">ยอดนิยม</NuxtLink>
-        <NuxtLink to="/reviews" class="btn-ghost text-sm hidden xl:inline-flex">รีวิวล่าสุด</NuxtLink>
-        <NuxtLink to="/upcoming" class="btn-ghost text-sm hidden lg:inline-flex">เข้าฉายเร็ว ๆ นี้</NuxtLink>
+        <NuxtLink to="/reviews" class="btn-ghost text-sm hidden lg:inline-flex">รีวิวล่าสุด</NuxtLink>
+        <NuxtLink to="/upcoming" class="btn-ghost text-sm">เข้าฉายเร็ว ๆ นี้</NuxtLink>
         <NuxtLink to="/news" class="btn-ghost text-sm">ข่าว</NuxtLink>
         <NuxtLink to="/clips" class="btn-ghost text-sm"><span class="lg:hidden">คลิป</span><span class="hidden lg:inline">คลิปจากติดจอ</span></NuxtLink>
       </nav>
 
       <!-- ค้นหา: จอใหญ่ = ช่องแคบ ขยายไปทางซ้ายตอนพิมพ์ (ไม่ดันเมนู) · จอกลาง = ไอคอน กดแล้วขยายเต็มแถบ -->
-      <div class="hidden xl:block relative ml-auto w-52 h-10 shrink-0">
+      <div class="hidden xl:block relative ml-auto w-72 h-10 shrink-0">
         <SearchBox placeholder="ค้นหาหนัง ซีรีส์" class="!absolute right-0 top-0 w-full focus-within:w-[26rem] transition-[width] duration-200 z-10" />
       </div>
       <button type="button" class="hidden md:inline-flex xl:hidden ml-auto p-2 rounded-lg text-gray-700 hover:bg-gray-100"
@@ -44,17 +44,9 @@ watch(() => route.fullPath, () => { mobileOpen.value = false; searchOpen.value =
       <!-- Desktop auth -->
       <div class="hidden md:flex items-center gap-1 lg:gap-2 whitespace-nowrap">
         <template v-if="auth.isAuthenticated">
-          <NuxtLink v-if="auth.isModerator" to="/admin" class="btn-outline text-sm">Admin</NuxtLink>
           <NotificationBell />
           <NuxtLink to="/watchlist" class="w-10 h-10 rounded-full flex items-center justify-center text-gray-700 hover:bg-gray-100 transition" title="Watchlist" aria-label="Watchlist"><Icon name="bookmark" class="w-[22px] h-[22px]" /></NuxtLink>
-          <NuxtLink :to="`/u/${auth.user?.username}`" class="flex items-center gap-2">
-            <img v-if="auth.user?.avatarUrl" :src="auth.user.avatarUrl" class="w-8 h-8 rounded-full shrink-0" />
-            <div v-else class="w-8 h-8 rounded-full bg-brand-500 text-white flex items-center justify-center font-bold text-sm">
-              {{ auth.user?.displayName?.[0]?.toUpperCase() }}
-            </div>
-          </NuxtLink>
-          <NuxtLink to="/account" class="w-10 h-10 rounded-full flex items-center justify-center text-gray-700 hover:bg-gray-100 transition" title="ตั้งค่าบัญชี" aria-label="ตั้งค่าบัญชี"><Icon name="settings" class="w-[22px] h-[22px]" /></NuxtLink>
-          <button @click="auth.logout()" class="btn-ghost text-sm">ออก</button>
+          <UserMenu />
         </template>
         <template v-else>
           <NuxtLink to="/auth/login" class="btn-ghost text-sm">เข้าสู่ระบบ</NuxtLink>
