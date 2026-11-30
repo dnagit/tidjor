@@ -64,7 +64,7 @@ if (clips.value?.items?.length) {
 const siteUrl = config.public.siteUrl;
 // "ดูได้ที่ Netflix, Disney+" นำหน้าคำอธิบาย — คนค้น "เรื่อง X ดูได้ที่ไหน" เยอะ
 const streamNames = [...new Set([...(m.watchProviders?.stream || []), ...(m.watchProviders?.free || [])].map((p: any) => p.name))];
-const shareImage = tmdbImg(m.backdropUrl, 'w1280') || tmdbImg(m.posterUrl, 'w780') || `${siteUrl.replace(/\/+$/, '')}/logo.jpg`;
+const shareImage = tmdbImg(m.backdropUrl, 'w1280') || tmdbImg(m.posterUrl, 'w780') || `${siteUrl.replace(/\/+$/, '')}${OG_DEFAULT.path}`;
 const watchText = streamNames.length ? `ดูได้ที่ ${streamNames.slice(0, 3).join(', ')} · ` : '';
 // ชื่อหน้าให้ตรงกับคำที่คนไทยค้น: "รีวิว", "ดูได้ที่ไหน", "เรื่องย่อ", "เข้าฉายเมื่อไหร่"
 const seoName = m.titleTh || m.title;
@@ -89,8 +89,8 @@ useSeoMeta({
   ogTitle: `${m.titleTh || m.title} - ติดจอ`,
   ogDescription: m.overview,
   ogImage: shareImage,
-  ogImageWidth: m.backdropUrl ? 1280 : m.posterUrl ? 780 : undefined,
-  ogImageHeight: m.backdropUrl ? 720 : m.posterUrl ? 1170 : undefined,
+  ogImageWidth: m.backdropUrl ? 1280 : m.posterUrl ? 780 : OG_DEFAULT.width,
+  ogImageHeight: m.backdropUrl ? 720 : m.posterUrl ? 1170 : OG_DEFAULT.height,
   ogImageAlt: m.titleTh || m.title,
   twitterCard: 'summary_large_image',
   twitterImage: shareImage,
@@ -274,6 +274,7 @@ function scrollTo(id: string) { document.getElementById(id)?.scrollIntoView({ be
           fetchpriority="high"
           class="w-28 sm:w-40 md:w-72 aspect-[2/3] object-cover self-start shrink-0 rounded-xl shadow-2xl ring-1 ring-white/10"
         />
+        <NoImage v-else class="w-28 sm:w-40 md:w-72 aspect-[2/3] self-start shrink-0 rounded-xl shadow-2xl" />
 
         <div class="min-w-0 flex-1 md:pt-4">
           <p class="text-xs md:text-sm text-brand-300 font-medium tracking-wide mb-1 flex items-center gap-1.5">

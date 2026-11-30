@@ -18,11 +18,11 @@ useSeoMeta({
   ogTitle: l.title,
   ogDescription: l.excerpt,
   ogType: 'article',
-  ogImage: image || `${siteUrl}/logo.jpg`,
-  ogImageWidth: image ? 1280 : undefined,
-  ogImageHeight: image ? 720 : undefined,
+  ogImage: image || `${siteUrl}${OG_DEFAULT.path}`,
+  ogImageWidth: image ? 1280 : OG_DEFAULT.width,
+  ogImageHeight: image ? 720 : OG_DEFAULT.height,
   twitterCard: 'summary_large_image',
-  twitterImage: image || `${siteUrl}/logo.jpg`,
+  twitterImage: image || `${siteUrl}${OG_DEFAULT.path}`,
 });
 useHead({
   script: [{
@@ -59,6 +59,7 @@ useHead({
       <li v-for="(it, i) in l.items" :key="it.movie.id" class="card p-4 flex gap-4">
         <NuxtLink :to="mediaPath(it.movie)" class="shrink-0">
           <img v-if="it.movie.posterUrl" :src="tmdbImg(it.movie.posterUrl, 'w185')" width="96" height="144" loading="lazy" :alt="it.movie.titleTh || it.movie.title" class="w-24 h-36 object-cover rounded" />
+          <NoImage v-else class="w-24 h-36 rounded" />
         </NuxtLink>
         <div class="min-w-0">
           <h2 class="text-lg font-bold leading-snug">

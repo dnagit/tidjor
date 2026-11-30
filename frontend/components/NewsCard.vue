@@ -13,6 +13,7 @@ defineProps<{ news: any; compact?: boolean }>();
         width="780" height="439" loading="lazy" alt=""
         class="w-full h-full object-cover group-hover:scale-105 transition duration-300"
       />
+      <NoImage v-else class="w-full h-full" />
     </div>
     <div class="p-4 flex-1 flex flex-col">
       <p class="text-xs text-gray-500 mb-1">{{ new Date(news.publishedAt).toLocaleDateString('th-TH', { dateStyle: 'long' }) }}</p>

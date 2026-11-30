@@ -50,7 +50,12 @@ useHead({
     }),
   }],
 });
-useSeoMeta({ ogUrl: canonical, ogSiteName: 'ติดจอ', ogLocale: 'th_TH' });
+useSeoMeta({
+  ogUrl: canonical, ogSiteName: 'ติดจอ', ogLocale: 'th_TH',
+  // รูปแชร์เริ่มต้น — หน้าที่มีรูปของตัวเองต้องตั้งทั้งรูปและขนาด (ไม่งั้นได้ขนาดของรูปนี้ไป)
+  ogImage: `${site}${OG_DEFAULT.path}`, ogImageWidth: OG_DEFAULT.width, ogImageHeight: OG_DEFAULT.height,
+  ogImageAlt: 'ติดจอ รีวิวหนังและซีรีส์', twitterCard: 'summary_large_image', twitterImage: `${site}${OG_DEFAULT.path}`,
+});
 </script>
 
 <template>

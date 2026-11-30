@@ -29,9 +29,11 @@ export default defineNuxtConfig({
       ],
       link: [
         // ไอคอนไฟล์เล็ก (เดิมใช้ logo.jpg 111 KB ซึ่งแย่งแบนด์วิดท์กับรูปแรกของหน้า)
-        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
-        { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32x32.png' },
-        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+        // ตัว "อ + ปุ่มเล่น" จากโลโก้ (โลโก้เต็มย่อแล้วอ่านไม่ออก) · ?v= เปลี่ยนเมื่อเปลี่ยนรูป ให้เบราว์เซอร์โหลดใหม่
+        { rel: 'icon', type: 'image/x-icon', sizes: '16x16 32x32 48x48', href: '/favicon.ico?v=2' },
+        { rel: 'icon', type: 'image/png', sizes: '96x96', href: '/favicon-96x96.png?v=2' },
+        { rel: 'icon', type: 'image/png', sizes: '192x192', href: '/favicon-192x192.png?v=2' },
+        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png?v=2' },
         { rel: 'preconnect', href: 'https://image.tmdb.org' },
         // ฟอนต์: โหลดแบบไม่บล็อกการแสดงผล (media=print แล้วสลับเป็น all เมื่อโหลดเสร็จ)
         // หน้าแสดงด้วยฟอนต์ระบบก่อน แล้วค่อยเปลี่ยนเป็นฟอนต์จริง — ไม่ต้องรอไฟล์จากอีกโดเมนก่อนวาดหน้า

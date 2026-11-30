@@ -18,7 +18,7 @@ watch(() => route.fullPath, () => { mobileOpen.value = false; searchOpen.value =
     <div class="relative max-w-7xl mx-auto px-4 h-20 flex items-center gap-4">
       <!-- Logo -->
       <NuxtLink to="/" class="flex items-center shrink-0" @click="mobileOpen = false">
-        <img src="/logo-112.webp" srcset="/logo-112.webp 2x, /logo-168.webp 3x" width="56" height="56" alt="ติดจอ" class="h-14 w-auto rounded-lg object-contain" />
+        <img src="/logo-head.webp" width="65" height="56" alt="ติดจอ" class="h-14 w-auto object-contain" />
       </NuxtLink>
 
       <!-- Desktop nav -->
@@ -33,7 +33,7 @@ watch(() => route.fullPath, () => { mobileOpen.value = false; searchOpen.value =
       </nav>
 
       <!-- ค้นหา: จอใหญ่ = ช่องแคบ ขยายไปทางซ้ายตอนพิมพ์ (ไม่ดันเมนู) · จอกลาง = ไอคอน กดแล้วขยายเต็มแถบ -->
-      <div class="hidden xl:block relative ml-auto w-56 h-10 shrink-0">
+      <div class="hidden xl:block relative ml-auto w-52 h-10 shrink-0">
         <SearchBox placeholder="ค้นหาหนัง ซีรีส์" class="!absolute right-0 top-0 w-full focus-within:w-[26rem] transition-[width] duration-200 z-10" />
       </div>
       <button type="button" class="hidden md:inline-flex xl:hidden ml-auto p-2 rounded-lg text-gray-700 hover:bg-gray-100"

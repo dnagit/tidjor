@@ -159,8 +159,6 @@ useSeoMeta({
   robots: () => (q.value || !data.value?.items?.length ? 'noindex, follow' : 'index, follow'),
   ogTitle: () => (q.value ? `ค้นหา: ${q.value} - ติดจอ` : `${heading.value} - ติดจอ`),
   ogDescription: () => intro.value || 'สำรวจหนังและซีรีส์จากทั่วโลก',
-  ogImage: '/logo.jpg',
-  twitterCard: 'summary_large_image',
 });
 useBreadcrumb([
   { name: isSeries ? 'ซีรีส์' : 'หนัง', path: isSeries ? '/series' : '/movies?type=movie' },

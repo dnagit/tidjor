@@ -40,6 +40,7 @@ useSeoMeta({
       <div v-for="r in data.reviews" :key="r.id" class="card p-4 flex gap-4">
         <NuxtLink :to="mediaPath(r.movie)" class="shrink-0">
           <img v-if="r.movie.posterUrl" :src="tmdbImg(r.movie.posterUrl, 'w185')" width="80" height="112" loading="lazy" alt="" class="w-20 h-28 object-cover rounded" />
+          <NoImage v-else class="w-20 h-28 rounded" />
         </NuxtLink>
         <div class="flex-1 min-w-0">
           <NuxtLink :to="mediaPath(r.movie)" class="font-semibold hover:text-brand-600 block truncate">

@@ -52,14 +52,14 @@ useSeoMeta({
   ogDescription: a.excerpt,
   ogType: 'article',
   // ใส่ขนาดรูปด้วย — ไม่งั้น Facebook/LINE มักไม่แสดงรูปตอนแชร์ครั้งแรก
-  ogImage: image || `${siteUrl}/logo.jpg`,
+  ogImage: image || `${siteUrl}${OG_DEFAULT.path}`,
   ogImageSecureUrl: image || undefined,
-  ogImageWidth: image ? 1280 : undefined,
-  ogImageHeight: image ? 720 : undefined,
+  ogImageWidth: image ? 1280 : OG_DEFAULT.width,
+  ogImageHeight: image ? 720 : OG_DEFAULT.height,
   ogImageAlt: a.title,
   ogImageType: 'image/jpeg',
   twitterCard: 'summary_large_image',
-  twitterImage: image || `${siteUrl}/logo.jpg`,
+  twitterImage: image || `${siteUrl}${OG_DEFAULT.path}`,
   articlePublishedTime: a.publishedAt,
   articleModifiedTime: a.updatedAt,
 });
@@ -121,6 +121,7 @@ useHead({
 
       <NuxtLink v-if="a.movie" :to="mediaPath(a.movie)" class="card p-4 mt-8 flex gap-4 items-center hover:shadow-md transition">
         <img v-if="a.movie.posterUrl" :src="tmdbImg(a.movie.posterUrl, 'w185')" width="64" height="96" loading="lazy" alt="" class="w-16 h-24 object-cover rounded" />
+        <NoImage v-else class="w-16 h-24 rounded shrink-0" />
         <div>
           <p class="text-xs text-gray-500">{{ a.movie.mediaType === 'tv' ? 'ซีรีส์' : 'หนัง' }}ในข่าวนี้</p>
           <p class="font-bold">{{ a.movie.title }}</p>

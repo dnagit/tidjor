@@ -61,9 +61,9 @@ useSeoMeta({
   description,
   ogTitle: `${p.name} - ติดจอ`,
   ogDescription: description,
-  ogImage: p.profileUrl || '/logo.jpg',
+  // ไม่มีรูป → ใช้รูปแชร์ของเว็บ (ตั้งไว้ใน app.vue)
+  ...(p.profileUrl && { ogImage: p.profileUrl, ogImageWidth: 421, ogImageHeight: 632, ogImageAlt: p.name, twitterImage: p.profileUrl, twitterCard: 'summary' as const }),
   ogType: 'profile',
-  twitterCard: 'summary',
 });
 
 const site = (config.public.siteUrl || '').replace(/\/+$/, '');
@@ -142,6 +142,7 @@ useHead({
           >
             <div class="aspect-[2/3] rounded-xl overflow-hidden bg-gray-100 shadow-sm">
               <img v-if="c.posterUrl" :src="tmdbImg(c.posterUrl, 'w342')" :alt="c.title" loading="lazy" width="342" height="513" class="w-full h-full object-cover group-hover:scale-105 transition" />
+              <NoImage v-else class="w-full h-full" />
             </div>
             <p class="text-sm font-semibold mt-2 leading-tight line-clamp-2" :class="c.slug && 'group-hover:text-brand-600'">{{ c.title }}</p>
             <p class="text-xs text-gray-500 line-clamp-1">{{ c.character || year(c.date) }}</p>
@@ -177,7 +178,7 @@ useHead({
           >
             <div class="aspect-[2/3] rounded-lg overflow-hidden bg-gray-100 relative">
               <img v-if="c.posterUrl" :src="tmdbImg(c.posterUrl, 'w185')" :srcset="tmdbSrcset(c.posterUrl, [185, 342])" sizes="(min-width: 1024px) 16vw, (min-width: 640px) 25vw, 33vw" :alt="c.title" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition" />
-              <div v-else class="w-full h-full flex items-center justify-center text-gray-300"><Icon :name="c.mediaType === 'tv' ? 'tv' : 'film'" class="w-8 h-8" /></div>
+              <NoImage v-else class="w-full h-full" />
               <span v-if="isUpcoming(c)" class="absolute top-1.5 left-1.5 text-[10px] font-semibold bg-brand-500 text-ink rounded px-1.5 py-0.5">ยังไม่ฉาย</span>
               <span v-else-if="c.averageRating" class="absolute top-1.5 right-1.5 text-[10px] font-semibold bg-ink/80 text-white rounded px-1.5 py-0.5">★ {{ c.averageRating.toFixed(1) }}</span>
             </div>

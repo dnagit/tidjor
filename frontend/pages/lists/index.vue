@@ -16,6 +16,7 @@ useSeoMeta({
       <NuxtLink v-for="l in data.items" :key="l.id" :to="`/lists/${l.slug}`" class="card overflow-hidden flex flex-col hover:shadow-md transition group">
         <div class="aspect-video bg-gray-100 overflow-hidden">
           <img v-if="l.coverUrl" :src="tmdbImg(l.coverUrl, 'w780')" width="780" height="439" loading="lazy" alt="" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+          <NoImage v-else class="w-full h-full" />
         </div>
         <div class="p-4">
           <h2 class="font-bold leading-snug group-hover:text-brand-600 line-clamp-2">{{ l.title }}</h2>

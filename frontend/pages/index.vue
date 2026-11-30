@@ -56,8 +56,6 @@ useSeoMeta({
   description: 'แพลตฟอร์มรีวิวหนังภาษาไทย ค้นพบหนังใหม่ ดูคะแนน อ่านรีวิวจากคนไทย และแบ่งปันความคิดเห็นของคุณ',
   ogTitle: 'ติดจอ - รีวิวหนังโดยคนไทย',
   ogDescription: 'ค้นพบหนังใหม่ อ่านรีวิวจากคนไทย ให้คะแนน และแชร์ความคิดเห็น',
-  ogImage: '/logo.jpg',
-  twitterCard: 'summary_large_image',
 });
 
 const QUICK = [
@@ -156,6 +154,7 @@ const QUICK = [
         <div v-for="r in feed?.items" :key="r.id" class="card p-3 md:p-4 flex gap-3 md:gap-4">
           <NuxtLink :to="mediaPath(r.movie)" class="shrink-0">
             <img v-if="r.movie.posterUrl" :src="tmdbImg(r.movie.posterUrl, 'w185')" width="64" height="96" loading="lazy" alt="" class="w-16 h-24 object-cover rounded-lg" />
+            <NoImage v-else class="w-16 h-24 rounded-lg" />
           </NuxtLink>
           <div class="flex-1 min-w-0">
             <NuxtLink :to="mediaPath(r.movie)" class="font-semibold hover:text-brand-600 block truncate">

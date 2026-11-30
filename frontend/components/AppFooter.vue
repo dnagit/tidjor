@@ -44,7 +44,7 @@ const year = new Date().getFullYear();
         <div class="col-span-2 md:col-span-1">
           <NuxtLink to="/" class="inline-flex items-center gap-3">
             <span class="bg-white rounded-xl p-1.5 inline-flex">
-              <img src="/logo-112.webp" width="44" height="44" alt="ติดจอ" class="w-11 h-11 object-contain" loading="lazy" />
+              <img src="/logo-mark.webp" width="300" height="287" alt="ติดจอ" class="w-12 h-12 object-contain" loading="lazy" />
             </span>
             <span>
               <span class="block font-display text-xl font-bold text-white leading-none">ติดจอ</span>

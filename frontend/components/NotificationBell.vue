@@ -92,7 +92,7 @@ function ago(d: string) {
           >
             <span class="relative shrink-0 w-11 h-16">
               <img v-if="n.imageUrl" :src="tmdbImg(n.imageUrl, 'w92')" width="44" height="64" alt="" class="w-11 h-16 object-cover rounded-lg bg-gray-100" />
-              <span v-else class="block w-11 h-16 rounded-lg bg-gray-100" />
+              <NoImage v-else class="w-11 h-16 rounded-lg" />
               <span class="absolute -bottom-1 -right-1.5 w-6 h-6 rounded-full ring-2 ring-white text-white flex items-center justify-center" :class="kind(n).cls">
                 <Icon :name="kind(n).icon" class="w-3 h-3" />
               </span>

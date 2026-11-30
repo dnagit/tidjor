@@ -66,7 +66,7 @@ const close = () => setTimeout(() => (open.value = false), 150); // ให้ค
         @mousedown.prevent="go(m)"
       >
         <img v-if="m.posterUrl" :src="tmdbImg(m.posterUrl, 'w92')" width="32" height="48" alt="" class="w-8 h-12 object-cover rounded shrink-0" />
-        <div v-else class="w-8 h-12 rounded bg-gray-100 shrink-0" />
+        <NoImage v-else class="w-8 h-12 rounded shrink-0" />
         <div class="min-w-0">
           <p class="text-sm font-medium truncate">{{ m.titleTh || m.title }}</p>
           <p class="text-xs text-gray-500 truncate">

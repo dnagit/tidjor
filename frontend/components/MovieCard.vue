@@ -31,7 +31,7 @@ defineProps<{
         class="w-full h-full object-cover group-hover:scale-105 transition"
         loading="lazy"
       />
-      <div v-else class="w-full h-full flex items-center justify-center text-4xl">🎬</div>
+      <NoImage v-else class="w-full h-full" />
     </div>
     <div class="p-3">
       <h3 class="font-semibold line-clamp-2 leading-tight">
