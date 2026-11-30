@@ -13,6 +13,8 @@ const open = ref(false);
 const active = ref(-1);
 const loading = ref(false);
 let seq = 0;
+const input = ref<HTMLInputElement>();
+onMounted(() => { if (props.autofocus) { input.value?.focus(); } }); // attribute autofocus ใช้ไม่ได้กับช่องที่เพิ่งเปิดขึ้นมา
 
 const fetchSuggest = useDebounceFn(async (term: string) => {
   const my = ++seq;
@@ -50,9 +52,9 @@ const close = () => setTimeout(() => (open.value = false), 150); // ให้ค
 
 <template>
   <form class="relative" role="search" @submit.prevent="submit">
-    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">🔍</span>
+    <Icon name="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
     <input
-      v-model="q" type="search" :placeholder="props.placeholder" :autofocus="autofocus"
+      ref="input" v-model="q" type="search" :placeholder="props.placeholder"
       class="input w-full pl-9" autocomplete="off" aria-label="ค้นหา"
       @focus="open = true" @blur="close" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.esc="open = false"
     />
