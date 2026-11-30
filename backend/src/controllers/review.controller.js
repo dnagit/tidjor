@@ -103,7 +103,7 @@ export async function feed(req, res, next) {
     const skip = (Number(page) - 1) * take;
 
     const items = await prisma.review.findMany({
-      where: { isPublished: true, isHidden: false, content: { not: '' } },
+      where: { isPublished: true, isHidden: false, content: { not: '' }, movie: { isPublished: true } },
       orderBy: { createdAt: 'desc' },
       take, skip,
       include: {

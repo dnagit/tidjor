@@ -1,6 +1,7 @@
 import axios from 'axios';
 import slugify from 'slugify';
 import prisma from '../config/prisma.js';
+import { adultLevel } from './adultFilter.js';
 import { mapTmdbMovie, mapTmdbTv } from './tmdb.service.js';
 
 // ============================================================
@@ -175,8 +176,9 @@ export async function syncOne(tmdbId, mediaType = 'movie') {
 
   if (mediaType === 'tv') await ensureTvGenres();
   const details = await tmdbGet(`/${mediaType}/${tmdbId}`, {
-    append_to_response: mediaType === 'tv' ? 'credits,videos,external_ids' : 'credits,videos,images',
+    append_to_response: mediaType === 'tv' ? 'credits,videos,external_ids,keywords' : 'credits,videos,images,keywords',
   });
+  if (adultLevel(details) === 'adult') return null; // ไม่ดึงหนังผู้ใหญ่เข้าเว็บ
   await upsertMovie(details, mediaType);
   return prisma.movie.findUnique({ where });
 }
@@ -211,8 +213,9 @@ export async function syncMovies({ maxPages = Infinity, startPage = 1, list = 'p
 
         // เฉพาะเรื่องใหม่ → ดึง details เต็มเพื่อ map เข้า Movie (genres, runtime, director ฯลฯ)
         const details = await tmdbGet(`/movie/${item.id}`, {
-          append_to_response: 'credits,videos,images',
+          append_to_response: 'credits,videos,images,keywords',
         });
+        if (adultLevel(details) === 'adult') { skipped++; continue; } // ไม่ดึงหนังผู้ใหญ่เข้าเว็บ
         await upsertMovie(details);
         saved++;
       } catch (err) {
@@ -266,8 +269,9 @@ export async function syncTvSeries({ maxPages = Infinity, startPage = 1, list = 
         if (exists) { skipped++; continue; }
 
         const details = await tmdbGet(`/tv/${item.id}`, {
-          append_to_response: 'credits,videos,external_ids',
+          append_to_response: 'credits,videos,external_ids,keywords',
         });
+        if (adultLevel(details) === 'adult') { skipped++; continue; }
         await upsertMovie(details, 'tv');
         saved++;
       } catch (err) {

@@ -11,3 +11,4 @@ uploads/
 .vscode/
 backend/uploads/
 backend/prisma/migrations/
+backend/adult-titles.json
