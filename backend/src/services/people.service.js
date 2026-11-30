@@ -4,9 +4,15 @@ import { getCredits, getPerson } from './tmdb.service.js';
 // รูปจาก TMDB ขนาดพอดีกับที่แสดง (ไม่ใช้ original ที่ไฟล์ใหญ่มาก)
 const img = (path, size) => (path ? `https://image.tmdb.org/t/p/${size}${path}` : null);
 
-// cache ข้อมูลนักแสดงในหน่วยความจำ 12 ชม. — ไม่ต้องยิง TMDB ทุกครั้งที่มีคนเปิดหน้า
-const CACHE_MS = 12 * 60 * 60 * 1000;
-const cache = new Map();
+// ข้อมูลนักแสดงจาก TMDB เก็บใน DB (PersonCache):
+//   ใหม่กว่า 14 วัน → ใช้เลย · เก่ากว่า → แสดงของเดิมก่อน แล้วอัปเดตเบื้องหลัง · ไม่เคยมี → ดึงจาก TMDB
+// TMDB ล่มแต่เคยมีข้อมูล → หน้ายังเปิดได้ (ไม่ตอบ 5xx)
+const FRESH_MS = 14 * 24 * 60 * 60 * 1000;
+const inflight = new Map(); // personId → Promise (หลายคนเปิดพร้อมกัน ดึงครั้งเดียว)
+
+// เกณฑ์ให้ Google เก็บหน้า: มีผลงานในเว็บ 3 เรื่องขึ้นไป หรือมีประวัติภาษาไทย
+const MIN_TITLES = 3;
+const THAI = /[\u0E00-\u0E7F]/;
 
 // ข้อมูล cast เก่าเก็บแค่ชื่อ/บทบาท/รูป ไม่มี person id
 // → เติม id จาก TMDB ครั้งแรกที่มีคนเปิดหน้าเรื่องนั้น แล้วบันทึกไว้
@@ -24,13 +30,45 @@ export async function fillCastIds(movie) {
   }
 }
 
-export async function getPersonProfile(personId) {
-  const hit = cache.get(personId);
-  if (hit && Date.now() - hit.at < CACHE_MS) return hit.data;
+// ดึงจาก TMDB + บันทึกลง DB (ล้มเหลวชั่วคราว → ลองอีกครั้งเดียว)
+function fetchPerson(personId) {
+  if (inflight.has(personId)) return inflight.get(personId);
+  const job = (async () => {
+    let raw;
+    try {
+      raw = await getPerson(personId);
+    } catch (err) {
+      const status = err.response?.status;
+      if (status && status < 500 && status !== 429) throw err; // 404 ฯลฯ — ลองใหม่ก็เหมือนเดิม
+      await new Promise((r) => setTimeout(r, 600));
+      raw = await getPerson(personId);
+    }
+    const data = toProfile(raw);
+    await prisma.personCache.upsert({
+      where: { id: personId },
+      create: { id: personId, data },
+      update: { data, fetchedAt: new Date() },
+    }).catch((err) => console.warn(`[people] บันทึกแคช ${personId} ไม่ได้: ${err.message}`));
+    return data;
+  })().finally(() => inflight.delete(personId));
+  inflight.set(personId, job);
+  return job;
+}
 
-  const p = await getPerson(personId);
+async function loadPerson(personId) {
+  const row = await prisma.personCache.findUnique({ where: { id: personId } }).catch(() => null);
+  if (!row) return fetchPerson(personId);
+  if (Date.now() - row.fetchedAt.getTime() > FRESH_MS) {
+    fetchPerson(personId).catch((err) => console.warn(`[people] อัปเดต ${personId} ไม่ได้: ${err.message}`));
+  }
+  return row.data;
+}
+
+// ข้อมูลดิบ TMDB → ข้อมูลที่หน้าเว็บใช้ (ยังไม่รวมลิงก์ไปหน้าในเว็บ)
+function toProfile(p) {
   // ประวัติภาษาไทยมักว่าง → ใช้ภาษาอังกฤษแทน
-  const biography = p.biography || (await getPerson(personId, 'en-US')).biography || '';
+  const biography = p.biography
+    || p.translations?.translations?.find((t) => t.iso_639_1 === 'en')?.data?.biography || '';
 
   // ผลงานการแสดง: หนัง + ซีรีส์ ไม่เอารายการทอล์กโชว์/ข่าวที่ไปเป็นแขกรับเชิญ
   const seen = new Set();
@@ -59,6 +97,28 @@ export async function getPersonProfile(personId) {
     }))
     .sort((a, b) => (b.date || '0').localeCompare(a.date || '0'));
 
+  return {
+    id: p.id,
+    name: p.name,
+    alsoKnownAs: p.also_known_as || [],
+    biography,
+    birthday: p.birthday,
+    deathday: p.deathday,
+    placeOfBirth: p.place_of_birth,
+    department: p.known_for_department,
+    profileUrl: img(p.profile_path, 'h632'),
+    imdbId: p.imdb_id || null,
+    credits,
+    // ภาพพื้นหลังส่วนหัว: จากผลงานดังที่สุดที่มีภาพ
+    backdropUrl: [...credits].filter((c) => !c.isSelf && c.backdropUrl).sort((a, b) => b.voteCount - a.voteCount)[0]?.backdropUrl || null,
+  };
+}
+
+export async function getPersonProfile(personId) {
+  const person = await loadPerson(personId);
+  // คัดลอกก่อนเติมลิงก์ (ลิงก์/คะแนนอ่านใหม่ทุกครั้ง ไม่เก็บในแคช)
+  const credits = person.credits.map((c) => ({ ...c }));
+
   // เรื่องที่มีในติดจอ → ลิงก์ไปหน้ารีวิวของเรา
   const ours = await prisma.movie.findMany({
     where: {
@@ -76,21 +136,10 @@ export async function getPersonProfile(personId) {
     if (m) Object.assign(c, { slug: m.slug, title: m.titleTh || m.title, averageRating: m.ratingCount ? m.averageRating : null });
   }
 
-  const data = {
-    id: p.id,
-    name: p.name,
-    alsoKnownAs: p.also_known_as || [],
-    biography,
-    birthday: p.birthday,
-    deathday: p.deathday,
-    placeOfBirth: p.place_of_birth,
-    department: p.known_for_department,
-    profileUrl: img(p.profile_path, 'h632'),
-    imdbId: p.imdb_id || null,
+  const ownTitles = credits.filter((c) => c.slug && !c.isSelf).length;
+  return {
+    ...person,
     credits,
-    // ภาพพื้นหลังส่วนหัว: จากผลงานดังที่สุดที่มีภาพ
-    backdropUrl: [...credits].filter((c) => !c.isSelf && c.backdropUrl).sort((a, b) => b.voteCount - a.voteCount)[0]?.backdropUrl || null,
+    indexable: ownTitles >= MIN_TITLES || THAI.test(person.biography || ''),
   };
-  cache.set(personId, { at: Date.now(), data });
-  return data;
 }

@@ -27,9 +27,11 @@ export async function getCredits(tmdbId, mediaType = 'movie') {
 }
 
 // ข้อมูลนักแสดง + ผลงานทั้งหนังและซีรีส์
-export async function getPerson(personId, language = 'th-TH') {
+export async function getPerson(personId) {
+  // translations → ได้ประวัติภาษาอังกฤษสำรองในคำขอเดียว (เดิมต้องยิง 2 ครั้ง)
   const { data } = await tmdb.get(`/person/${personId}`, {
-    params: { language, append_to_response: 'combined_credits' },
+    params: { append_to_response: 'combined_credits,translations' },
+    timeout: 8000,
   });
   return data;
 }

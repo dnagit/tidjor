@@ -20,6 +20,8 @@ const p = person.value;
 const path = personPath(p.id, p.name);
 if (route.path !== path) await navigateTo(path, { redirectCode: 301 });
 useBreadcrumb([{ name: p.name, path }]);
+// ผลงานในเว็บน้อยและไม่มีประวัติภาษาไทย → ให้ Google ไปเก็บหน้าหนังก่อน (ยังตามลิงก์ในหน้าได้)
+if (p.indexable === false) useSeoMeta({ robots: 'noindex, follow' });
 
 // บทแสดงจริง (ไม่รวมไปเป็นตัวเอง/สารคดี) — นับและแสดงเป็นค่าเริ่มต้น
 const acting = p.credits.filter((c: any) => !c.isSelf);
