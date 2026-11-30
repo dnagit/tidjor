@@ -11,6 +11,7 @@ import { adultLevel, adultKeywords } from '../src/services/adultFilter.js';
 //   node scripts/hideAdult.js --apply                  # ซ่อนกลุ่ม "ซ่อน" ตามรายการในไฟล์ (ไม่สแกนใหม่)
 //        --except slug1,slug2                          #   ยกเว้นเรื่องเหล่านี้
 //        --also slug3,slug4                            #   ซ่อนเรื่องจากกลุ่ม "ตรวจ" เพิ่ม
+//   node scripts/hideAdult.js --hide slug1,slug2     # ซ่อนเรื่องที่ระบุ (ไม่ต้องอยู่ในรายการ)
 //   node scripts/hideAdult.js --undo                   # คืนค่าเรื่องที่ซ่อนไปทั้งหมด (--only slug1,slug2 = เฉพาะบางเรื่อง)
 const FILE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../adult-titles.json');
 const args = process.argv.slice(2);
@@ -66,6 +67,18 @@ async function apply() {
   console.log(`✅ ซ่อน ${rows.length} เรื่อง (กู้คืน: node scripts/hideAdult.js --undo)`);
 }
 
+async function hide() {
+  const slugs = [...new Set(listArg('--hide'))];
+  const d = fs.existsSync(FILE) ? readFile() : { found: [], hidden: [] };
+  const movies = await prisma.movie.findMany({ where: { slug: { in: slugs } }, select: { id: true, slug: true, title: true } });
+  const missing = slugs.filter((s) => !movies.some((m) => m.slug === s));
+  if (!slugs.length || missing.length) throw new Error(`ไม่พบเรื่อง: ${missing.join(', ') || '(ไม่ได้ระบุ)'} — ยังไม่ได้ซ่อนอะไร`);
+  const rows = await setPublished(movies.map((m) => m.id), false);
+  const known = new Set(d.found.map((f) => f.id));
+  save({ ...d, found: [...d.found, ...movies.filter((m) => !known.has(m.id)).map((m) => ({ level: 'manual', ...m }))], hidden: [...new Set([...d.hidden, ...rows.map((r) => r.id)])] });
+  console.log(`✅ ซ่อน ${rows.length} เรื่อง (กู้คืน: node scripts/hideAdult.js --undo --only ${slugs.join(',')})`);
+}
+
 async function undo() {
   const d = readFile(); const only = new Set(listArg('--only'));
   const slugOf = new Map(d.found.map((f) => [f.id, f.slug]));
@@ -75,6 +88,6 @@ async function undo() {
   console.log(`✅ คืนค่า ${rows.length} เรื่อง`);
 }
 
-(args.includes('--apply') ? apply() : args.includes('--undo') ? undo() : scan())
+(args.includes('--apply') ? apply() : args.includes('--undo') ? undo() : args.includes('--hide') ? hide() : scan())
   .catch((err) => { console.error(err.message); process.exitCode = 1; })
   .finally(() => prisma.$disconnect());
