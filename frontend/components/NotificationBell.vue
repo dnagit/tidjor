@@ -43,6 +43,7 @@ onBeforeUnmount(() => {
 const KIND: Record<string, { icon: string; cls: string }> = {
   release: { icon: 'calendar', cls: 'bg-brand-500' },
   stream: { icon: 'play', cls: 'bg-emerald-600' },
+  comment: { icon: 'comment', cls: 'bg-sky-600' },
   season: { icon: 'tv', cls: 'bg-indigo-600' },
 };
 const kind = (n: any) => KIND[String(n.key || '').split(':')[0]] || { icon: 'bell', cls: 'bg-ink' };

@@ -32,7 +32,7 @@ export async function publicProfile(req, res, next) {
       }),
       prisma.review.count({ where: written }),
       prisma.review.aggregate({ where: rated, _count: { _all: true }, _avg: { rating: true } }),
-      prisma.comment.count({ where: { userId: user.id, isHidden: false } }),
+      prisma.comment.count({ where: { userId: user.id, isHidden: false, content: { not: '' } } }),
     ]);
 
     // รีวิวสปอยล์: ไม่ส่งข้อความออกไปในรายการ (อ่านได้ในหน้าเรื่อง)
@@ -142,7 +142,7 @@ export async function deleteMe(req, res, next) {
     for (const { id } of existing) {
       const [likeCount, commentCount] = await Promise.all([
         prisma.reviewLike.count({ where: { reviewId: id } }),
-        prisma.comment.count({ where: { reviewId: id } }),
+        prisma.comment.count({ where: { reviewId: id, isHidden: false, content: { not: '' } } }),
       ]);
       await prisma.review.update({ where: { id }, data: { likeCount, commentCount } });
     }

@@ -75,24 +75,25 @@ export async function remove(req, res, next) {
   } catch (err) { next(err); }
 }
 
+// กดถูกใจ / เอาออก — ส่งจำนวนล่าสุดกลับไปด้วย
 export async function like(req, res, next) {
   try {
     const { id } = req.params;
-    const existing = await prisma.reviewLike.findUnique({
-      where: { reviewId_userId: { reviewId: id, userId: req.user.id } },
+    const review = await prisma.review.findFirst({
+      where: { id, isPublished: true, isHidden: false, movie: { isPublished: true } },
+      select: { userId: true, updatedAt: true },
     });
-    if (existing) {
-      await prisma.$transaction([
-        prisma.reviewLike.delete({ where: { id: existing.id } }),
-        prisma.review.update({ where: { id }, data: { likeCount: { decrement: 1 } } }),
-      ]);
-      return res.json({ liked: false });
+    if (!review) return res.status(404).json({ error: 'not_found' });
+    if (review.userId === req.user.id) return res.status(400).json({ error: 'own_review' });
+
+    const { count } = await prisma.reviewLike.deleteMany({ where: { reviewId: id, userId: req.user.id } });
+    if (!count) {
+      // กดรัวพร้อมกัน → แถวเดียว (unique)
+      await prisma.reviewLike.createMany({ data: [{ reviewId: id, userId: req.user.id }], skipDuplicates: true });
     }
-    await prisma.$transaction([
-      prisma.reviewLike.create({ data: { reviewId: id, userId: req.user.id } }),
-      prisma.review.update({ where: { id }, data: { likeCount: { increment: 1 } } }),
-    ]);
-    res.json({ liked: true });
+    const likeCount = await prisma.reviewLike.count({ where: { reviewId: id } });
+    await prisma.review.update({ where: { id }, data: { likeCount, updatedAt: review.updatedAt } });
+    res.json({ liked: !count, likeCount });
   } catch (err) { next(err); }
 }
 
@@ -121,11 +122,12 @@ export async function feed(req, res, next) {
 export async function mine(req, res, next) {
   try {
     const where = { userId_movieId: { userId: req.user.id, movieId: req.params.movieId } };
-    const [review, watch] = await Promise.all([
+    const [review, watch, likes] = await Promise.all([
       prisma.review.findUnique({ where, select: { id: true, rating: true, title: true, content: true, hasSpoiler: true } }),
       prisma.watchlist.findUnique({ where, select: { status: true } }),
+      prisma.reviewLike.findMany({ where: { userId: req.user.id, review: { movieId: req.params.movieId } }, select: { reviewId: true } }),
     ]);
     // inWatchlist — ใช้แสดงปุ่ม Watchlist ว่าเพิ่มแล้วหรือยัง
-    res.json({ review, inWatchlist: !!watch, watchStatus: watch?.status || null });
+    res.json({ review, inWatchlist: !!watch, watchStatus: watch?.status || null, likedReviewIds: likes.map((l) => l.reviewId) });
   } catch (err) { next(err); }
 }

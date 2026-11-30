@@ -1,5 +1,6 @@
 <script setup lang="ts">
-defineProps<{
+const props = defineProps<{
+  liked?: boolean;
   review: {
     id: string;
     rating: number;
@@ -7,16 +8,53 @@ defineProps<{
     content: string;
     hasSpoiler: boolean;
     likeCount: number;
+    commentCount?: number;
     createdAt: string;
     sources?: { name: string; url: string }[] | null;
-    user: { username: string; displayName: string; avatarUrl?: string; isBot?: boolean };
+    user: { id?: string; username: string; displayName: string; avatarUrl?: string; isBot?: boolean };
   };
 }>();
+const auth = useAuthStore();
+const api = useApi();
+const route = useRoute();
 const showSpoiler = ref(false);
+const isMine = computed(() => !!auth.user && props.review.user.username === auth.user.username);
+const toLogin = () => navigateTo(`/auth/login?next=${encodeURIComponent(`${route.path}#review-${props.review.id}`)}`);
+
+// ===== ถูกใจ =====
+const liked = ref(!!props.liked);
+const likes = ref(props.review.likeCount);
+const liking = ref(false);
+watch(() => props.liked, (v) => { liked.value = !!v; });
+async function toggleLike() {
+  if (liking.value) { return; }
+  if (!(await auth.ensure())) { return toLogin(); }
+  if (isMine.value) { return; }
+  const before = { liked: liked.value, likes: likes.value };
+  liking.value = true;
+  liked.value = !before.liked; // เปลี่ยนทันที ถ้าบันทึกไม่ได้ค่อยคืนค่า
+  likes.value += liked.value ? 1 : -1;
+  try {
+    const r = await api.post<{ liked: boolean; likeCount: number }>(`/api/reviews/${props.review.id}/like`);
+    liked.value = r.liked;
+    likes.value = r.likeCount;
+    if (r.liked) { track('like_review', { item_id: props.review.id, ai: !!props.review.user.isBot }); }
+  } catch {
+    liked.value = before.liked;
+    likes.value = before.likes;
+  } finally { liking.value = false; }
+}
+
+// ===== คอมเมนต์ (โหลดเมื่อกดเปิด / เปิดมาจากแจ้งเตือน) =====
+const showComments = ref(false);
+const comments = ref(props.review.commentCount || 0);
+onMounted(() => {
+  watch(() => route.hash, (h) => { if (h === `#review-${props.review.id}`) { showComments.value = true; } }, { immediate: true });
+});
 </script>
 
 <template>
-  <article class="card p-4">
+  <article :id="`review-${review.id}`" class="card p-4 scroll-mt-24">
     <header class="flex items-start gap-3 mb-3">
       <img v-if="review.user.avatarUrl" :src="review.user.avatarUrl" alt="" class="w-10 h-10 rounded-full shrink-0 object-cover" />
       <div v-else class="w-10 h-10 rounded-full bg-brand-500 text-white flex items-center justify-center font-bold shrink-0">
@@ -55,9 +93,17 @@ const showSpoiler = ref(false);
       </template>
     </p>
 
-    <footer class="flex items-center gap-4 mt-3 pt-3 border-t text-sm text-gray-500">
-      <button class="hover:text-brand-600">👍 ถูกใจ ({{ review.likeCount }})</button>
-      <button class="hover:text-brand-600">💬 คอมเมนต์</button>
+    <footer class="flex items-center gap-1 mt-3 pt-2 border-t text-sm">
+      <button type="button" class="inline-flex items-center gap-1.5 rounded-full px-3 py-2 font-medium transition disabled:cursor-default"
+        :class="liked ? 'text-brand-700 bg-brand-50' : 'text-gray-600 enabled:hover:bg-gray-100'"
+        :aria-pressed="liked" :disabled="isMine" :title="isMine ? 'รีวิวของคุณเอง' : undefined" @click="toggleLike">
+        <Icon name="like" class="w-[18px] h-[18px]" :filled="liked" />ถูกใจ<span v-if="likes">{{ likes.toLocaleString('th-TH') }}</span>
+      </button>
+      <button type="button" class="inline-flex items-center gap-1.5 rounded-full px-3 py-2 font-medium text-gray-600 hover:bg-gray-100 transition"
+        :aria-expanded="showComments" @click="showComments = !showComments">
+        <Icon name="comment" class="w-[18px] h-[18px]" />คอมเมนต์<span v-if="comments">{{ comments.toLocaleString('th-TH') }}</span>
+      </button>
     </footer>
+    <ReviewComments v-if="showComments" :review-id="review.id" @count="comments = $event" />
   </article>
 </template>

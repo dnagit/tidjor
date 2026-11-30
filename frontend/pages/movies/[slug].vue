@@ -170,9 +170,11 @@ const myRating = ref<number | null>(null);
 // ข้อมูลจาก useFetch เป็น shallow → แยกตัวเลขคะแนนเป็น reactive ให้อัปเดตบนหน้าได้หลังกดดาว
 const liveStats = reactive({ averageRating: m.averageRating, ratingCount: m.ratingCount, reviewCount: m.reviewCount });
 const inWatchlist = ref(false);
+const likedIds = ref(new Set<string>()); // รีวิวที่เคยกดถูกใจ
 async function loadMine() {
-  const r = await api.get<{ review: any; inWatchlist: boolean }>(`/api/reviews/mine/${m.id}`).catch(() => null);
+  const r = await api.get<{ review: any; inWatchlist: boolean; likedReviewIds?: string[] }>(`/api/reviews/mine/${m.id}`).catch(() => null);
   inWatchlist.value = !!r?.inWatchlist;
+  likedIds.value = new Set(r?.likedReviewIds || []);
   if (!r?.review) return;
   myRating.value = r.review.rating;
   form.value = { rating: r.review.rating, title: r.review.title || '', content: r.review.content || '', hasSpoiler: r.review.hasSpoiler };
@@ -379,7 +381,7 @@ function scrollTo(id: string) { document.getElementById(id)?.scrollIntoView({ be
             </button>
           </div>
           <div v-if="m.reviews?.length" class="space-y-4">
-            <ReviewCard v-for="r in m.reviews" :key="r.id" :review="r" />
+            <ReviewCard v-for="r in m.reviews" :key="r.id" :review="r" :liked="likedIds.has(r.id)" />
           </div>
           <div v-else class="card p-6 text-center text-gray-500">
             ยังไม่มีรีวิว เป็นคนแรกที่รีวิว{{ isTv ? 'ซีรีส์' : 'หนัง' }}เรื่องนี้!
