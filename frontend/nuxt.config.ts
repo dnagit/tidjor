@@ -63,6 +63,8 @@ export default defineNuxtConfig({
 
   // หน้า admin ใช้ session ฝั่ง client (localStorage) → ปิด SSR กันหลุด login ตอน refresh
   routeRules: {
+    // รูปที่อัปโหลด (เก็บเป็น path) — เว็บจริง nginx ส่งไปหลังบ้านเอง อันนี้ให้ใช้ได้บน local ด้วย
+    '/uploads/**': { proxy: `${process.env.NUXT_PUBLIC_API_BASE || 'http://localhost:4000'}/uploads/**` },
     '/admin/**': { ssr: false, headers: { 'X-Robots-Tag': 'noindex' } },
     // หน้าส่วนตัว: server ไม่รู้ว่าใครล็อกอิน ถ้าสร้างที่ server จะได้ข้อมูลว่าง (รีเฟรช Watchlist แล้วขึ้น 0 เรื่อง)
     // ปิด SSR แล้ว <meta robots> ไม่อยู่ใน HTML → บอก Google ผ่าน header แทน

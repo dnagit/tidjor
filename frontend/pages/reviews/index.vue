@@ -20,16 +20,17 @@ useSeoMeta({
             <img v-if="r.movie.posterUrl" :src="tmdbImg(r.movie.posterUrl, 'w185')" width="80" height="112" loading="lazy" alt="" class="w-20 h-28 object-cover rounded" />
             <NoImage v-else class="w-20 h-28 rounded" />
           </NuxtLink>
-          <div class="flex-1">
+          <div class="flex-1 min-w-0">
             <NuxtLink :to="mediaPath(r.movie)" class="font-bold hover:text-brand-600">
-              {{ r.movie.title }}
+              {{ r.movie.titleTh || r.movie.title }}
             </NuxtLink>
             <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm mt-1">
               <span class="inline-flex items-center gap-0.5 rounded-md bg-brand-50 px-1.5 py-0.5 text-xs font-bold text-brand-700 whitespace-nowrap">★ {{ r.rating }}<span class="font-normal text-gray-500">/10</span></span>
               <span class="text-gray-500">โดย {{ r.user.displayName }} · {{ new Date(r.createdAt).toLocaleDateString('th-TH') }}</span>
               <AiBadge v-if="r.user.isBot" />
             </div>
-            <p class="text-gray-700 mt-2 whitespace-pre-line line-clamp-4">{{ r.content }}</p>
+            <SpoilerNote v-if="r.hasSpoiler" />
+            <p v-else class="text-gray-700 mt-2 whitespace-pre-line line-clamp-4 break-words">{{ r.content }}</p>
           </div>
         </div>
       </article>

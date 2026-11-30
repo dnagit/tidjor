@@ -37,6 +37,7 @@ async function sendAuth(res, user, req) {
       username: user.username,
       displayName: user.displayName,
       avatarUrl: user.avatarUrl,
+      bio: user.bio,
       role: user.role,
     },
   };
@@ -119,8 +120,12 @@ export async function logout(req, res, next) {
   } catch (err) { next(err); }
 }
 
-export async function me(req, res) {
-  res.json({ user: req.user });
+export async function me(req, res, next) {
+  try {
+    // เจ้าของบัญชีเท่านั้น จึงส่งอีเมลและคำแนะนำตัวด้วย (ใช้ในหน้าตั้งค่าบัญชี)
+    const extra = await prisma.user.findUnique({ where: { id: req.user.id }, select: { email: true, bio: true } });
+    res.json({ user: { ...req.user, ...extra } });
+  } catch (err) { next(err); }
 }
 
 // OAuth success handler — Passport ใส่ user ใน req.user

@@ -5,7 +5,8 @@ interface User {
   email: string;
   username: string;
   displayName: string;
-  avatarUrl?: string;
+  avatarUrl?: string | null;
+  bio?: string | null;
   role: 'USER' | 'MODERATOR' | 'ADMIN';
 }
 

@@ -40,7 +40,7 @@ useSeoMeta({
             <AiBadge v-if="u.isBot" />
           </div>
           <p class="text-white/60 text-sm mt-1 break-all">@{{ u.username }} · เข้าร่วม {{ joined }}</p>
-          <p v-if="u.bio" class="mt-3 text-white/85 leading-relaxed break-words">{{ u.bio }}</p>
+          <p v-if="u.bio" class="mt-3 text-white/85 leading-relaxed break-words whitespace-pre-line">{{ u.bio }}</p>
           <dl class="flex flex-wrap gap-x-6 gap-y-2 mt-4 text-sm">
             <div class="flex items-baseline gap-1.5"><dd class="text-lg font-bold">{{ stats.reviews.toLocaleString('th-TH') }}</dd><dt class="text-white/60">รีวิว</dt></div>
             <div class="flex items-baseline gap-1.5"><dd class="text-lg font-bold">{{ stats.ratings.toLocaleString('th-TH') }}</dd><dt class="text-white/60">เรื่องที่ให้คะแนน</dt></div>
@@ -71,7 +71,7 @@ useSeoMeta({
               <span class="inline-flex items-center gap-0.5 rounded-md bg-brand-50 px-1.5 py-0.5 text-xs font-bold text-brand-700 whitespace-nowrap">★ {{ r.rating }}<span class="font-normal text-gray-500">/10</span></span>
               <span class="text-xs text-gray-500">{{ thaiDate(r.createdAt) }}</span>
             </div>
-            <p v-if="r.hasSpoiler" class="text-sm text-gray-500 mt-2 italic">รีวิวนี้มีสปอยล์ เปิดอ่านในหน้าเรื่อง</p>
+            <SpoilerNote v-if="r.hasSpoiler" />
             <p v-else class="text-sm text-gray-700 mt-2 line-clamp-3 break-words">{{ r.content }}</p>
           </div>
         </div>

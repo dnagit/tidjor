@@ -108,9 +108,11 @@ export async function feed(req, res, next) {
       take, skip,
       include: {
         user: { select: { id: true, username: true, displayName: true, avatarUrl: true, isBot: true } },
-        movie: { select: { id: true, slug: true, title: true, posterUrl: true, mediaType: true } },
+        movie: { select: { id: true, slug: true, title: true, titleTh: true, posterUrl: true, mediaType: true } },
       },
     });
+    // รีวิวสปอยล์: ไม่ส่งข้อความออกไปในฟีด (อ่านได้ในหน้าเรื่อง)
+    for (const r of items) { if (r.hasSpoiler) { r.content = ''; r.title = null; } }
     res.json({ items });
   } catch (err) { next(err); }
 }

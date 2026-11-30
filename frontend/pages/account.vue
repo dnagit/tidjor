@@ -37,13 +37,14 @@ useSeoMeta({ title: 'ตั้งค่าบัญชี', robots: 'noindex' })
 
 <template>
   <div class="max-w-2xl mx-auto px-4 py-8">
-    <h1 class="text-3xl font-bold mb-6">⚙️ ตั้งค่าบัญชี</h1>
+    <h1 class="text-3xl font-bold mb-6">ตั้งค่าบัญชี</h1>
+
+    <ProfileEditor class="mb-6" />
 
     <section class="card p-5 mb-6">
       <h2 class="font-bold mb-2">บัญชีของฉัน</h2>
-      <p class="text-sm text-gray-700">ชื่อที่แสดง: <b>{{ auth.user?.displayName }}</b></p>
       <p class="text-sm text-gray-700">ชื่อผู้ใช้: <b>{{ auth.user?.username }}</b></p>
-      <p class="text-sm text-gray-700">อีเมล: {{ auth.user?.email }}</p>
+      <p class="text-sm text-gray-700 break-all">อีเมล: {{ auth.user?.email }} <span class="text-gray-500">(ไม่แสดงต่อสาธารณะ)</span></p>
       <NuxtLink :to="`/u/${auth.user?.username}`" class="text-sm text-brand-600 underline mt-2 inline-block">ดูโปรไฟล์</NuxtLink>
     </section>
 
