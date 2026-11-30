@@ -49,7 +49,8 @@ export default defineNuxtConfig({
       siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'http://localhost:3000',
       siteName: process.env.NUXT_PUBLIC_SITE_NAME || 'ติดจอ',
       gaId: process.env.NUXT_PUBLIC_GA_ID || '',
-      contactEmail: process.env.NUXT_PUBLIC_CONTACT_EMAIL || '',
+      // base64 ของอีเมลติดต่อ (ดู components/ContactEmail.vue) — ไม่ส่งอีเมลตรง ๆ ไปในหน้าเว็บ
+      contactKey: Buffer.from(process.env.NUXT_PUBLIC_CONTACT_EMAIL || '').toString('base64'),
       tiktokUrl: process.env.NUXT_PUBLIC_TIKTOK_URL || 'https://www.tiktok.com/@tidjor',
       // ลิงก์โซเชียลอื่น ๆ ของแบรนด์ (คั่นด้วย ,) — ใส่ใน Organization.sameAs ให้ Google รู้ว่าเป็นเจ้าเดียวกัน
       socialLinks: process.env.NUXT_PUBLIC_SOCIAL_LINKS || '',

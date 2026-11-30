@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const config = useRuntimeConfig();
-const contactEmail = config.public.contactEmail as string;
+const hasContact = !!config.public.contactKey;
 const { reset } = useConsent();
 const UPDATED = '28 พฤศจิกายน 2569';
 
@@ -82,7 +82,7 @@ useSeoMeta({
     <h2 class="text-xl font-bold mt-8 mb-3">8. ติดต่อเรา</h2>
     <p class="mb-4">
       หากต้องการใช้สิทธิหรือมีคำถามเกี่ยวกับข้อมูลส่วนบุคคล
-      <template v-if="contactEmail">ติดต่อได้ที่อีเมล <a :href="`mailto:${contactEmail}`" class="text-brand-600 underline">{{ contactEmail }}</a></template>
+      <template v-if="hasContact">ติดต่อได้ที่อีเมล <ContactEmail class="text-brand-600 underline" /></template>
       <template v-else>ติดต่อทีมงานติดจอผ่านช่องทางติดต่อของเว็บไซต์</template>
       เราจะตอบกลับภายใน 30 วัน
     </p>
