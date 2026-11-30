@@ -59,10 +59,11 @@ export default defineNuxtConfig({
 
   // หน้า admin ใช้ session ฝั่ง client (localStorage) → ปิด SSR กันหลุด login ตอน refresh
   routeRules: {
-    '/admin/**': { ssr: false },
+    '/admin/**': { ssr: false, headers: { 'X-Robots-Tag': 'noindex' } },
     // หน้าส่วนตัว: server ไม่รู้ว่าใครล็อกอิน ถ้าสร้างที่ server จะได้ข้อมูลว่าง (รีเฟรช Watchlist แล้วขึ้น 0 เรื่อง)
-    '/watchlist': { ssr: false },
-    '/account': { ssr: false },
+    // ปิด SSR แล้ว <meta robots> ไม่อยู่ใน HTML → บอก Google ผ่าน header แทน
+    '/watchlist': { ssr: false, headers: { 'X-Robots-Tag': 'noindex' } },
+    '/account': { ssr: false, headers: { 'X-Robots-Tag': 'noindex' } },
     // หน้าแรกเหมือนกันทุกคน (สถานะ login อยู่ฝั่ง browser) → cache ผล render 1 นาที ลด TTFB
     // (นานกว่านี้ คะแนน/รีวิวใหม่จะขึ้นหน้าแรกช้า)
     '/': { swr: 60 },
