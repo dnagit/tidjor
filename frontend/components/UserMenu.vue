@@ -43,9 +43,10 @@ onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKey);
 });
 
+const doLogout = useLogout();
 async function logout() {
   open.value = false;
-  await auth.logout();
+  await doLogout();
 }
 </script>
 

@@ -4,9 +4,10 @@ const route = useRoute();
 const mobileOpen = ref(false);
 const searchOpen = ref(false); // ช่องค้นหาเต็มแถบ (จอกลาง md–xl ที่แสดงเป็นไอคอน)
 
+const logout = useLogout();
 async function doLogout() {
   mobileOpen.value = false;
-  await auth.logout();
+  await logout();
 }
 
 // ปิดเมนูมือถืออัตโนมัติเมื่อเปลี่ยนหน้า
