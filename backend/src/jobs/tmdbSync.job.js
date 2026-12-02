@@ -1,5 +1,5 @@
 import cron from 'node-cron';
-import { syncMovies, syncMoviesRecent, syncTvSeries, syncTvDiscover } from '../services/tmdbSync.service.js';
+import { reslugNumeric, syncMovies, syncMoviesRecent, syncTvSeries, syncTvDiscover } from '../services/tmdbSync.service.js';
 import { translateOverviews } from '../services/aiOverview.service.js';
 import { buildSearchAliases } from '../services/searchAliases.service.js';
 import { invalidateSearchIndex } from '../services/search.service.js';
@@ -34,6 +34,8 @@ export function startTmdbSyncJob() {
       await syncTvSeries({ list: 'popular', maxPages });
       // ซีรีส์ไทย/เกาหลี/จีน/ญี่ปุ่น/ดูได้ในไทย — ชุดละ 2 หน้า (เรื่องที่มีแล้วข้ามเร็ว)
       await syncTvDiscover({ maxPages: Number(process.env.TMDB_SYNC_TV_DISCOVER_PAGES || 2) });
+      // URL ตัวเลข (ไม่มีชื่อละตินตอนดึงมา) → เปลี่ยนเป็นชื่อเรื่องเมื่อ TMDB มีชื่อแล้ว (URL เดิม redirect 301)
+      await reslugNumeric();
       // เรื่องใกล้ออนที่ยังไม่มีเรื่องย่อไทย → AI แปลจากเรื่องย่อต้นฉบับ (มีป้ายบอกบนหน้าเว็บ)
       await translateOverviews();
       // เรื่องใหม่ → ชื่อเรียกอื่นสำหรับค้นหา (ชื่ออังกฤษ/ไทยทางการ + คำอ่านไทย)

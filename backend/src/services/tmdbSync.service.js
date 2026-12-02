@@ -107,19 +107,78 @@ async function ensureTvGenres() {
 
 const toSlug = (s) => slugify(s || '', { lower: true, strict: true });
 
-// ชื่อสำหรับ slug: ใช้ชื่อต้นฉบับถ้าเป็นตัวอักษรละติน
-// ไม่งั้น (ญี่ปุ่น/เกาหลี/จีน/ไทย/ฮินดี ฯลฯ ที่ slugify แล้วว่าง) ดึงชื่อภาษาอังกฤษจาก TMDB
+// อักษรเกาหลี → อักษรโรมัน (Revised Romanization แบบง่าย ไม่คิดการกลมเสียง) — ใช้ทำ slug เมื่อ TMDB ไม่มีชื่อละติน
+const KO_INITIAL = ['g', 'kk', 'n', 'd', 'tt', 'r', 'm', 'b', 'pp', 's', 'ss', '', 'j', 'jj', 'ch', 'k', 't', 'p', 'h'];
+const KO_MEDIAL = ['a', 'ae', 'ya', 'yae', 'eo', 'e', 'yeo', 'ye', 'o', 'wa', 'wae', 'oe', 'yo', 'u', 'wo', 'we', 'wi', 'yu', 'eu', 'ui', 'i'];
+const KO_FINAL = ['', 'k', 'k', 'k', 'n', 'n', 'n', 't', 'l', 'k', 'm', 'l', 'l', 'l', 'p', 'l', 'm', 'p', 'p', 't', 't', 'ng', 't', 't', 'k', 't', 'p', 't'];
+export function romanizeKorean(text) {
+  return [...(text || '')].map((ch) => {
+    const c = ch.charCodeAt(0) - 0xac00;
+    if (c < 0 || c > 11171) return ch;
+    return KO_INITIAL[Math.floor(c / 588)] + KO_MEDIAL[Math.floor((c % 588) / 28)] + KO_FINAL[c % 28];
+  }).join('');
+}
+
+const latin = (s) => /[a-z]/.test(s);
+
+// ชื่อสำหรับ slug (เรียงตามลำดับที่ลอง):
+//   1) ชื่อต้นฉบับถ้าเป็นตัวอักษรละติน
+//   2) ชื่อภาษาอังกฤษจาก TMDB
+//   3) ชื่อละตินจากคำแปลภาษาอื่น / ชื่อเรียกอื่น (alternative titles) ใน TMDB
+//   4) อักษรเกาหลี → อักษรโรมัน
+//   ไม่ได้เลย (เช่น จีน/ญี่ปุ่นที่ TMDB ยังไม่มีชื่อละติน) → '' (slug เป็นตัวเลข แล้ว reslugNumeric ลองใหม่ทีหลัง)
 export async function slugTitle(tmdbId, mediaType, originalName) {
   const original = toSlug(originalName);
-  if (/[a-z]/.test(original)) return original;
+  if (latin(original)) return original;
   try {
-    const en = await tmdbGet(`/${mediaType}/${tmdbId}`, { language: 'en-US' });
+    const en = await tmdbGet(`/${mediaType}/${tmdbId}`, { language: 'en-US', append_to_response: 'translations,alternative_titles' });
     const english = toSlug(mediaType === 'tv' ? en.name : en.title);
-    if (/[a-z]/.test(english)) return english;
+    if (latin(english)) return english;
+    const names = [
+      ...(en.translations?.translations || [])
+        .sort((x, y) => (y.iso_639_1 === 'en') - (x.iso_639_1 === 'en'))
+        .map((t) => t.data?.name || t.data?.title),
+      ...(en.alternative_titles?.titles || en.alternative_titles?.results || []).map((t) => t.title),
+    ];
+    for (const n of names) {
+      const slug = toSlug(n);
+      if (latin(slug) && slug.length >= 3) return slug;
+    }
   } catch (err) {
     logError(`ดึงชื่ออังกฤษ ${mediaType}/${tmdbId} ไม่สำเร็จ`, err);
   }
+  const ko = toSlug(romanizeKorean(originalName));
+  if (latin(ko)) return ko;
   return original;
+}
+
+// slug ที่ได้จากกรณีไม่มีชื่อละติน: "tv-2026-tv-123", "movie-2026", "movie-2026-123"
+export const NUMERIC_SLUG = /^(tv|movie)(-\d{4})?(-tv)?(-\d+)?$/;
+
+// ไล่เปลี่ยน slug ตัวเลขเป็นชื่อเรื่อง (TMDB มักเพิ่มชื่ออังกฤษทีหลัง) — slug เดิมเก็บใน oldSlugs → redirect 301
+export async function reslugNumeric({ limit = 300 } = {}) {
+  const rows = await prisma.$queryRaw`
+    SELECT id, slug, "tmdbId", "mediaType"::text AS "mediaType", "originalTitle", title, "releaseDate", "oldSlugs", "updatedAt"
+    FROM "Movie" WHERE "tmdbId" IS NOT NULL AND slug ~ '^(tv|movie)(-[0-9]{4})?(-tv)?(-[0-9]+)?$'
+    ORDER BY popularity DESC LIMIT ${limit}`;
+  let changed = 0;
+  for (const m of rows) {
+    try {
+      const date = m.releaseDate ? m.releaseDate.toISOString().slice(0, 10) : '';
+      const slug = await buildSlug(m.tmdbId, m.mediaType, m.originalTitle || m.title, date);
+      if (!slug || slug === m.slug || NUMERIC_SLUG.test(slug)) continue;
+      await prisma.movie.update({
+        where: { id: m.id },
+        data: { slug, oldSlugs: [...new Set([...(m.oldSlugs || []), m.slug])], updatedAt: m.updatedAt },
+      });
+      changed++;
+      log(`slug ${m.slug} → ${slug}`);
+    } catch (err) {
+      logError(`เปลี่ยน slug ${m.slug} ไม่สำเร็จ`, err);
+    }
+  }
+  log(`✅ เปลี่ยน slug ตัวเลขเป็นชื่อเรื่อง ${changed}/${rows.length} เรื่อง`);
+  return { changed, checked: rows.length };
 }
 
 // slug = ชื่อ-ปี และกันชนกับเรื่องอื่น (คนละ tmdbId หรือคนละประเภท) → ต่อท้ายด้วย tmdbId
