@@ -10,6 +10,10 @@ import path from 'path';
 import fs from 'fs/promises';
 
 // ===== Public =====
+// ซีรีส์ใกล้ออน: ตัดข่าว/ทอล์กโชว์/เรียลลิตี้ (ขึ้น "ซีซั่นใหม่" ทุกปี) และซีซั่นเกิน 10 (รายการยาว/การ์ตูนเด็ก)
+const SEASON_SKIP_GENRES = ['news', 'talk', 'reality'];
+const SEASON_MAX = 10;
+
 export async function list(req, res, next) {
   try {
     const {
@@ -53,8 +57,6 @@ export async function list(req, res, next) {
     }
 
     // seasons=1 (ซีรีส์ + from/to): นับซีซั่นใหม่ของซีรีส์เก่าด้วย — วันที่ที่ใช้ = วันออนของซีซั่นที่อยู่ในช่วง
-    const SEASON_SKIP_GENRES = ['news', 'talk', 'reality'];
-    const SEASON_MAX = 10;
     const withSeasons = (seasons === '1' || seasons === 'true') && type === 'tv' && where.releaseDate && !year && !ranked;
     if (withSeasons) {
       const range = where.releaseDate;
@@ -120,6 +122,51 @@ export async function list(req, res, next) {
   } catch (err) { next(err); }
 }
 
+// ปฏิทินรายเดือน /upcoming/series/2026-12 — ทุกเรื่องที่ออน (หรือออนซีซั่นใหม่) ในเดือนนั้น พร้อมภาษาและแพลตฟอร์มที่ดูได้
+export async function calendar(req, res, next) {
+  try {
+    const type = req.query.type === 'tv' ? 'tv' : 'movie';
+    const mm = /^(\d{4})-(\d{2})$/.exec(String(req.query.month || ''));
+    if (!mm || +mm[2] < 1 || +mm[2] > 12) return res.status(400).json({ error: 'bad_month' });
+    const from = new Date(Date.UTC(+mm[1], +mm[2] - 1, 1));
+    const to = new Date(Date.UTC(+mm[1], +mm[2], 1));
+    const range = { gte: from, lt: to };
+    const where = { isPublished: true, mediaType: type, posterUrl: { not: null } };
+    if (type === 'tv') {
+      where.OR = [{ releaseDate: range }, { latestSeasonAt: range }];
+      where.genres = { none: { genre: { slug: { in: SEASON_SKIP_GENRES } } } };
+    } else {
+      where.releaseDate = range;
+    }
+    const rows = await prisma.movie.findMany({
+      where,
+      take: 400,
+      orderBy: { popularity: 'desc' },
+      select: {
+        id: true, slug: true, title: true, titleTh: true, posterUrl: true, releaseDate: true,
+        averageRating: true, ratingCount: true, reviewCount: true, mediaType: true, numberOfSeasons: true,
+        latestSeason: true, latestSeasonAt: true, popularity: true, originalLanguage: true, watchProviders: true,
+        genres: { select: { genre: { select: { name: true, nameTh: true, slug: true } } } },
+      },
+    });
+    const inRange = (d) => d && d >= from && d < to;
+    const items = rows.map(({ watchProviders, ...m }) => {
+      const season = type === 'tv' && !inRange(m.releaseDate) && inRange(m.latestSeasonAt);
+      const stream = Array.isArray(watchProviders?.stream) ? watchProviders.stream : [];
+      return {
+        ...m,
+        genres: m.genres.map((g) => g.genre),
+        airDate: season ? m.latestSeasonAt : m.releaseDate,
+        airSeason: season ? m.latestSeason : 1,
+        providers: [...new Set(stream.map((p) => p?.name).filter(Boolean))].slice(0, 3),
+      };
+    }).filter((m) => m.airSeason <= SEASON_MAX);
+    items.sort((a, b) => a.airDate - b.airDate || b.popularity - a.popularity);
+    res.set('Cache-Control', 'public, max-age=1800');
+    res.json({ month: `${mm[1]}-${mm[2]}`, type, items });
+  } catch (err) { next(err); }
+}
+
 // ค้นหาแบบพิมพ์ไปแนะนำไป (ช่องค้นหาด้านบน) — ผลน้อย ตอบเร็ว
 export async function suggest(req, res, next) {
   try {
@@ -135,17 +182,40 @@ export async function suggest(req, res, next) {
   } catch (err) { next(err); }
 }
 
-// หน้าที่ "มีเนื้อหาพอ" ให้ Google เก็บ: มีเรื่องย่อภาษาไทย / มีรีวิว / มีข่าว / มีคลิป
-// หน้าที่มีแค่ข้อมูลภาษาอังกฤษจาก TMDB → noindex + ไม่อยู่ใน sitemap (Google มองว่าเนื้อหาบาง)
+// หน้าที่ "มีเนื้อหาพอ" ให้ Google เก็บ (noindex + ไม่อยู่ใน sitemap ถ้าไม่ผ่าน — ให้ Google ใช้โควตากับหน้าดี ๆ):
+// - มีรีวิว / ข่าว / คลิป ของเราเอง → ผ่านเสมอ
+// - ไม่งั้นต้องมีเรื่องย่อภาษาไทย (≥ 60 ตัวอักษร) + โปสเตอร์ และเป็นเรื่องที่คนไทยน่าจะค้น:
+//   มีชื่อไทย หรือ ดังพอ (TMDB popularity ≥ 2) หรือ ออก/ออนซีซั่นใหม่ภายใน 2 ปี
 const THAI = /[\u0E00-\u0E7F]/;
+const INDEX_MIN_OVERVIEW = 60;
+const INDEX_MIN_POPULARITY = 2;
+const recentCutoff = () => new Date(Date.now() - 2 * 365 * 24 * 3600 * 1000);
+function basicIndexable(m) {
+  if (m.reviewCount > 0) return true;
+  const ov = THAI.test(m.overviewTh || '') ? m.overviewTh : THAI.test(m.overview || '') ? m.overview : '';
+  if (ov.trim().length < INDEX_MIN_OVERVIEW || !m.posterUrl) return false;
+  const cut = recentCutoff();
+  return THAI.test(m.titleTh || '') || THAI.test(m.title || '') || (m.popularity || 0) >= INDEX_MIN_POPULARITY
+    || (m.releaseDate && m.releaseDate >= cut) || (m.latestSeasonAt && m.latestSeasonAt >= cut);
+}
 async function isIndexable(movie) {
-  if (THAI.test(movie.overviewTh || '') || THAI.test(movie.overview || '') || movie.reviewCount > 0) return true;
+  if (basicIndexable(movie)) return true;
   const [news, clips] = await Promise.all([
     prisma.newsArticle.count({ where: { movieId: movie.id, isPublished: true } }),
     prisma.clip.count({ where: { movieId: movie.id, isPublished: true } }),
   ]);
   return news + clips > 0;
 }
+// เงื่อนไขเดียวกับ basicIndexable ในรูป SQL (ตาราง Movie ต้องใช้ alias m)
+const basicIndexableSql = () => Prisma.sql`(
+  m."reviewCount" > 0
+  OR (
+    length(trim(CASE WHEN coalesce(m."overviewTh", '') ~ '[ก-๙]' THEN m."overviewTh"
+                     WHEN coalesce(m.overview, '') ~ '[ก-๙]' THEN m.overview ELSE '' END)) >= ${INDEX_MIN_OVERVIEW}
+    AND m."posterUrl" IS NOT NULL
+    AND (coalesce(m."titleTh", '') ~ '[ก-๙]' OR m.title ~ '[ก-๙]' OR m.popularity >= ${INDEX_MIN_POPULARITY}
+         OR m."releaseDate" >= ${recentCutoff()} OR m."latestSeasonAt" >= ${recentCutoff()})
+  ))`;
 
 // เรื่องที่คล้ายกัน — ประเภทเดียวกัน ร่วมหมวดมากสุด ภาษาเดียวกัน ปีใกล้กัน (กระจายลิงก์ไปหลายเรื่อง ไม่ใช่แค่เรื่องดัง)
 // เอาเฉพาะหน้าที่ให้ Google เก็บ (มีเรื่องย่อไทย/รีวิว) — เงื่อนไขเดียวกับ isIndexable
@@ -168,7 +238,7 @@ export async function similar(req, res, next) {
         AND m.id <> ${m.id}
         AND m."mediaType"::text = ${m.mediaType}
         AND m."isPublished" = true AND m."posterUrl" IS NOT NULL
-        AND (coalesce(m."overviewTh", '') ~ '[ก-๙]' OR coalesce(m.overview, '') ~ '[ก-๙]' OR m."reviewCount" > 0)
+        AND ${basicIndexableSql()}
       GROUP BY m.id
       ORDER BY count(*) * 3
         + CASE WHEN m."originalLanguage" = ${m.originalLanguage || ''} THEN 3 ELSE 0 END
@@ -196,9 +266,7 @@ export async function sitemap(req, res, next) {
       FROM "Movie" m
       WHERE m."isPublished" = true
         AND (
-          coalesce(m."overviewTh", '') ~ '[ก-๙]'
-          OR coalesce(m.overview, '') ~ '[ก-๙]'
-          OR m."reviewCount" > 0
+          ${basicIndexableSql()}
           OR EXISTS (SELECT 1 FROM "NewsArticle" n WHERE n."movieId" = m.id AND n."isPublished" = true)
           OR EXISTS (SELECT 1 FROM "Clip" c WHERE c."movieId" = m.id AND c."isPublished" = true)
         )

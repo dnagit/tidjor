@@ -1,4 +1,5 @@
 import { HIDDEN_GENRES, LANG_NAMES, landingPath } from '../../utils/landing';
+import { CALENDAR_OFFSETS, calendarPath, monthKey } from '../../utils/calendar';
 
 // /sitemap.xml — หน้าหลัก + ข่าว + หน้าหนัง (/movies) และซีรีส์ (/series) ทุกเรื่อง (ดึง slug ทั้งหมดจาก /api/movies/sitemap ครั้งเดียว)
 interface SitemapItem { slug: string; mediaType: 'movie' | 'tv'; updatedAt: string }
@@ -25,6 +26,12 @@ export default defineEventHandler(async (event) => {
     { loc: `${site}/advertise`, priority: '0.3' },
     { loc: `${site}/privacy`, priority: '0.2' },
   ];
+  // ปฏิทินรายเดือน "ซีรีส์ใหม่ ธันวาคม 2569" / "หนังเข้าโรง ธันวาคม 2569"
+  for (const o of CALENDAR_OFFSETS) {
+    for (const kind of ['series', 'movies'] as const) {
+      urls.push({ loc: `${site}${calendarPath(kind, monthKey(o))}`, priority: o === 0 ? '0.9' : '0.8' });
+    }
+  }
 
   try {
     const { items } = await $fetch<{ items: SitemapItem[] }>(`${api}/api/movies/sitemap`);

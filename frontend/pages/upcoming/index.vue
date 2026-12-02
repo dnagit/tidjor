@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // หนังเข้าโรง / ซีรีส์ออนใหม่ — จัดกลุ่มตามเดือน (สร้างจากข้อมูล TMDB อัตโนมัติ)
+import { CALENDAR_OFFSETS, calendarPath, monthKey, thaiMonth } from '~/utils/calendar';
 const config = useRuntimeConfig();
 const DAY = 24 * 60 * 60 * 1000;
 const ymd = (t: number) => new Date(t).toISOString().slice(0, 10);
@@ -20,16 +21,19 @@ const [{ data: upcomingMovies }, { data: nowMovies }, { data: upcomingSeries }, 
   fetchRange('tv', now - 30 * DAY, now - DAY, 'desc'),
 ]);
 
-const thMonth = (d: string) => new Date(d).toLocaleDateString('th-TH', { month: 'long', year: 'numeric' });
+const thMonth = (d: string) => new Date(d).toLocaleDateString('th-TH', { month: 'long', year: 'numeric', timeZone: 'Asia/Bangkok' });
+// "YYYY-MM" ของวันที่ (เวลาไทย) → ลิงก์ไปหน้ารายเดือน
+const keyOf = (d: string) => new Date(new Date(d).getTime() + 7 * 3600 * 1000).toISOString().slice(0, 7);
+const calendarMonths = CALENDAR_OFFSETS.filter((o) => o >= 0).map((o) => monthKey(o));
 const thDay = (d: string) => new Date(d).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
 
 function byMonth(items: any[] = []) {
-  const groups: { month: string; items: any[] }[] = [];
+  const groups: { month: string; key: string; items: any[] }[] = [];
   for (const m of items) {
     const month = thMonth(dateOf(m));
     const g = groups.at(-1);
     if (g?.month === month) g.items.push(m);
-    else groups.push({ month, items: [m] });
+    else groups.push({ month, key: keyOf(dateOf(m)), items: [m] });
   }
   return groups;
 }
@@ -57,15 +61,30 @@ useSeoMeta({
     <h1 class="text-3xl font-bold mb-2">🗓️ หนังเข้าโรง ซีรีส์ออนใหม่</h1>
     <p class="text-gray-600 mb-6">ปฏิทินวันฉาย {{ monthNow }} และเดือนถัดไป อัปเดตทุกวัน · วันฉายอาจต่างกันในแต่ละประเทศ</p>
 
-    <div class="flex gap-2 mb-8">
+    <div class="flex gap-2 mb-4">
       <button class="btn-outline text-sm" :class="tab === 'movie' && 'bg-brand-50 border-brand-300'" :aria-pressed="tab === 'movie'" @click="tab = 'movie'">🎬 หนัง</button>
       <button class="btn-outline text-sm" :class="tab === 'tv' && 'bg-brand-50 border-brand-300'" :aria-pressed="tab === 'tv'" @click="tab = 'tv'">📺 ซีรีส์</button>
+    </div>
+
+    <!-- หน้ารายเดือน (ลิงก์ทั้งสองแบบอยู่ใน HTML ให้ Google เจอ) -->
+    <div class="text-sm mb-8 space-y-1">
+      <p class="flex flex-wrap gap-x-4 gap-y-1">
+        <span class="text-gray-500">📺 ซีรีส์รายเดือน:</span>
+        <NuxtLink v-for="k in calendarMonths" :key="`s${k}`" :to="calendarPath('series', k)" class="text-brand-600 hover:underline">ซีรีส์ใหม่ {{ thaiMonth(k) }}</NuxtLink>
+      </p>
+      <p class="flex flex-wrap gap-x-4 gap-y-1">
+        <span class="text-gray-500">🎬 หนังรายเดือน:</span>
+        <NuxtLink v-for="k in calendarMonths" :key="`m${k}`" :to="calendarPath('movies', k)" class="text-brand-600 hover:underline">หนังเข้าโรง {{ thaiMonth(k) }}</NuxtLink>
+      </p>
     </div>
 
     <!-- หนัง: ทั้งสองส่วนอยู่ใน HTML เสมอ (ซ่อนด้วย v-show) ให้ Google อ่านได้ครบ -->
     <div v-show="tab === 'movie'">
       <section v-for="g in movieGroups" :key="g.month" class="mb-10">
-        <h2 class="text-2xl font-bold mb-4">หนังเข้าฉาย{{ g.month }}</h2>
+        <h2 class="text-2xl font-bold mb-4 flex flex-wrap items-baseline gap-x-3">
+          หนังเข้าฉาย{{ g.month }}
+          <NuxtLink :to="calendarPath('movies', g.key)" class="text-sm font-normal text-brand-600 hover:underline">ดูทั้งเดือน ›</NuxtLink>
+        </h2>
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
           <div v-for="m in g.items" :key="m.id">
             <p class="text-sm font-semibold text-brand-600 mb-1">{{ thDay(m.releaseDate) }}</p>
@@ -88,7 +107,10 @@ useSeoMeta({
 
     <div v-show="tab === 'tv'">
       <section v-for="g in seriesGroups" :key="g.month" class="mb-10">
-        <h2 class="text-2xl font-bold mb-4">ซีรีส์ใกล้ออน{{ g.month }}</h2>
+        <h2 class="text-2xl font-bold mb-4 flex flex-wrap items-baseline gap-x-3">
+          ซีรีส์ใกล้ออน{{ g.month }}
+          <NuxtLink :to="calendarPath('series', g.key)" class="text-sm font-normal text-brand-600 hover:underline">ดูทั้งเดือน ›</NuxtLink>
+        </h2>
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
           <div v-for="m in g.items" :key="m.id">
             <p class="text-sm font-semibold text-brand-600 mb-1">{{ thDay(dateOf(m)) }}<template v-if="m.airSeason > 1"> · ซีซั่น {{ m.airSeason }}</template></p>
