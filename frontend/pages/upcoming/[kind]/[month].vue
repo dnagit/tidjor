@@ -44,9 +44,16 @@ const groups = computed(() => {
     }));
 });
 
-// เรื่องดังสุดของเดือน (ใช้ในคำโปรย/description)
+// เรื่องเด่นของเดือน (ใช้ในคำโปรย/description) — ให้น้ำหนักเรื่องที่คนไทยสนใจ:
+// มีชื่อไทย / เป็นเรื่องเอเชีย / มีรีวิวในเว็บ ก่อนความดังใน TMDB (ไม่งั้นรายการฝรั่งที่คนไทยไม่รู้จักขึ้นนำ)
+const THAI = /[\u0E00-\u0E7F]/;
+const ASIAN = ['ko', 'zh', 'ja', 'th'];
+const interest = (m: any) => Math.log10(1 + (m.popularity || 0))
+  + (THAI.test(m.titleTh || m.title || '') ? 2 : 0)
+  + (ASIAN.includes(m.originalLanguage) ? 1.5 : 0)
+  + Math.min(m.reviewCount || 0, 3);
 const highlights = computed(() =>
-  [...items.value].sort((a, b) => b.popularity - a.popularity).slice(0, 5).map((m) => m.titleTh || m.title));
+  [...items.value].sort((a, b) => interest(b) - interest(a)).slice(0, 5).map((m) => m.titleTh || m.title));
 
 const verb = isTv ? (isPast ? 'ออนแล้ว' : 'ออนใหม่') : (isPast ? 'เข้าฉายแล้ว' : 'เข้าฉาย');
 const intro = computed(() => {

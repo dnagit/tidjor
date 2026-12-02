@@ -183,19 +183,23 @@ export async function syncOne(tmdbId, mediaType = 'movie') {
   return prisma.movie.findUnique({ where });
 }
 
-export async function syncMovies({ maxPages = Infinity, startPage = 1, list = 'popular' } = {}) {
+// discover = params ของ /discover/movie (ใช้แทน list), filter(item) = คัดก่อนดึงรายละเอียด
+export async function syncMovies({ maxPages = Infinity, startPage = 1, list = 'popular', discover: discoverParams, label, filter } = {}) {
   let saved = 0;
   let skipped = 0;
   let failed = 0;
 
-  const first = await tmdbGet(`/movie/${list}`, { page: startPage });
+  const path = discoverParams ? '/discover/movie' : `/movie/${list}`;
+  const params = discoverParams ? { include_adult: false, sort_by: 'popularity.desc', ...discoverParams } : {};
+  const name = label || list;
+  const first = await tmdbGet(path, { ...params, page: startPage });
   const lastPage = Math.min(first.total_pages || 1, TMDB_PAGE_LIMIT, startPage - 1 + maxPages);
-  log(`เริ่ม sync หนัง (${list}) → ตาราง Movie | total_pages=${first.total_pages} → หน้า ${startPage}..${lastPage}`);
+  log(`เริ่ม sync หนัง (${name}) → ตาราง Movie | total_pages=${first.total_pages} → หน้า ${startPage}..${lastPage}`);
 
   for (let page = startPage; page <= lastPage; page++) {
     let data;
     try {
-      data = page === startPage ? first : await tmdbGet(`/movie/${list}`, { page });
+      data = page === startPage ? first : await tmdbGet(path, { ...params, page });
     } catch (err) {
       failed++;
       logError(`ดึงหน้า ${page} ไม่สำเร็จ ข้ามไป`, err);
@@ -203,6 +207,7 @@ export async function syncMovies({ maxPages = Infinity, startPage = 1, list = 'p
     }
 
     for (const item of data.results || []) {
+      if (filter && !filter(item)) { skipped++; continue; }
       try {
         // เช็คซ้ำก่อน: ถ้ามีใน DB แล้ว ข้ามเลย (ไม่ต้องดึง details / ไม่ต้องเขียนทับ)
         const exists = await prisma.movie.findUnique({
@@ -224,7 +229,7 @@ export async function syncMovies({ maxPages = Infinity, startPage = 1, list = 'p
       }
     }
 
-    log(`หนัง หน้า ${page}/${lastPage} เสร็จ (เพิ่มใหม่=${saved}, ข้ามซ้ำ=${skipped}, ล้มเหลว=${failed})`);
+    log(`หนัง (${name}) หน้า ${page}/${lastPage} เสร็จ (เพิ่มใหม่=${saved}, ข้ามซ้ำ=${skipped}, ล้มเหลว=${failed})`);
   }
 
   log(`✅ เสร็จสิ้น หนัง — เพิ่มใหม่ ${saved} เรื่อง, ข้ามที่ซ้ำ ${skipped} เรื่อง, ล้มเหลว ${failed}`);
@@ -304,28 +309,61 @@ export const TV_DISCOVER_SETS = [
   { label: 'ซีรีส์ฝรั่ง', params: { with_original_language: 'en', 'vote_count.gte': 300, ...NO_VARIETY } },
 ];
 
-// ซีรีส์ที่เพิ่งออน/ใกล้ออน — ยังมีคนโหวตน้อย ชุดด้านบน (ตั้งขั้นต่ำโหวตไว้) จึงไม่เจอ
-// เอาเฉพาะเรื่องที่มีโปสเตอร์ และมีชื่อภาษาไทยใน TMDB (แปลว่ามีคนไทยสนใจ/มีลงในไทย) หรือกำลังเป็นที่สนใจ
+// เรื่องที่เพิ่งออก/ใกล้ออก — ยังมีคนโหวตน้อย ชุดด้านบน (ตั้งขั้นต่ำโหวตไว้) จึงไม่เจอ
+// ใช้เติมหน้า /upcoming และปฏิทินรายเดือน /upcoming/series|movies/YYYY-MM ให้ครบ
+// เกาหลี/ไทย/ญี่ปุ่น: เอาทุกเรื่องที่มีโปสเตอร์ (ข้อมูลล่วงหน้าใน TMDB มีไม่มาก)
+// จีน: มีซีรีส์สั้น/เว็บดราม่าเยอะ → ต้องมีชื่อไทยหรือ popularity ≥ 1.5
+// หน้าที่ยังไม่มีเรื่องย่อไทย จะไม่ถูกส่งให้ Google เก็บ (ดู isIndexable ใน movie.controller)
 const RECENT_DAYS_BACK = 90;
 const RECENT_DAYS_AHEAD = 120; // เท่ากับหน้า /upcoming
 const ymd = (offsetDays) => new Date(Date.now() + offsetDays * 864e5).toISOString().slice(0, 10);
-const worthAdding = (t) => !!t.poster_path && (t.name !== t.original_name || (t.popularity || 0) >= 30);
+const titleOf = (t) => [t.name || t.title, t.original_name || t.original_title];
+const translated = (t) => { const [a, b] = titleOf(t); return a !== b; };
+const minPop = (n) => (t) => !!t.poster_path && (translated(t) || (t.popularity || 0) >= n);
 const recentSets = () => {
   const window = { 'first_air_date.gte': ymd(-RECENT_DAYS_BACK), 'first_air_date.lte': ymd(RECENT_DAYS_AHEAD), ...NO_VARIETY };
   return [
-    { label: 'ซีรีส์เกาหลีใหม่/ใกล้ออน', params: { with_original_language: 'ko', ...window } },
-    { label: 'ซีรีส์จีนใหม่/ใกล้ออน', params: { with_original_language: 'zh', ...window } },
-    { label: 'ซีรีส์ญี่ปุ่นใหม่/ใกล้ออน', params: { with_original_language: 'ja', ...window } },
-    { label: 'ซีรีส์ใหม่ที่ดูได้ในไทย', params: { watch_region: 'TH', with_watch_monetization_types: 'flatrate|free|ads', ...window } },
+    { label: 'ซีรีส์เกาหลีใหม่/ใกล้ออน', params: { with_original_language: 'ko', ...window }, filter: minPop(0) },
+    { label: 'ซีรีส์ไทยใหม่/ใกล้ออน', params: { with_original_language: 'th', ...window }, filter: minPop(0) },
+    { label: 'ซีรีส์ญี่ปุ่นใหม่/ใกล้ออน', params: { with_original_language: 'ja', ...window }, filter: minPop(0) },
+    { label: 'ซีรีส์จีนใหม่/ใกล้ออน', params: { with_original_language: 'zh', ...window }, filter: minPop(1.5) },
+    { label: 'ซีรีส์ใหม่ที่ดูได้ในไทย', params: { watch_region: 'TH', with_watch_monetization_types: 'flatrate|free|ads', ...window }, filter: minPop(30) },
   ];
 };
 
-export async function syncTvRecent({ maxPages = 5 } = {}) {
+// เรื่องใกล้ออนมี popularity ต่ำ → อยู่หน้าท้าย ๆ จึงดึงหลายหน้า (เรื่องที่มีแล้ว/ไม่ผ่านเกณฑ์ข้ามโดยไม่ดึงรายละเอียด)
+export async function syncTvRecent({ maxPages = 10 } = {}) {
   const results = [];
   for (const set of recentSets()) {
-    results.push(await syncTvSeries({ discover: set.params, label: set.label, maxPages, filter: worthAdding }));
+    results.push(await syncTvSeries({ discover: set.params, label: set.label, maxPages, filter: set.filter }));
   }
   return { saved: results.reduce((n, r) => n + r.saved, 0), results };
+}
+
+// หนัง: เข้าโรงในไทย (วันฉายในไทยจาก TMDB) + หนังไทย/เกาหลี/ญี่ปุ่น/จีน ที่เพิ่งออก/ใกล้ออก
+const recentMovieSets = () => {
+  const window = { 'primary_release_date.gte': ymd(-RECENT_DAYS_BACK), 'primary_release_date.lte': ymd(RECENT_DAYS_AHEAD) };
+  return [
+    {
+      label: 'หนังเข้าโรงในไทย',
+      params: { region: 'TH', with_release_type: '2|3', 'release_date.gte': ymd(-RECENT_DAYS_BACK), 'release_date.lte': ymd(RECENT_DAYS_AHEAD) },
+      filter: minPop(0),
+    },
+    { label: 'หนังไทยใหม่/ใกล้ฉาย', params: { with_original_language: 'th', ...window }, filter: minPop(0) },
+    { label: 'หนังเกาหลีใหม่/ใกล้ฉาย', params: { with_original_language: 'ko', ...window }, filter: minPop(1) },
+    { label: 'หนังญี่ปุ่นใหม่/ใกล้ฉาย', params: { with_original_language: 'ja', ...window }, filter: minPop(1) },
+    { label: 'หนังจีนใหม่/ใกล้ฉาย', params: { with_original_language: 'zh', ...window }, filter: minPop(1) },
+  ];
+};
+
+export async function syncMoviesRecent({ maxPages = 5 } = {}) {
+  const results = [];
+  for (const set of recentMovieSets()) {
+    results.push(await syncMovies({ discover: set.params, label: set.label, maxPages, filter: set.filter }));
+  }
+  const saved = results.reduce((n, r) => n + r.saved, 0);
+  log(`✅ หนังเพิ่งออก/ใกล้ฉาย — เพิ่มใหม่รวม ${saved} เรื่อง`);
+  return { saved, results };
 }
 
 export async function syncTvDiscover({ maxPages = 5 } = {}) {
@@ -333,7 +371,7 @@ export async function syncTvDiscover({ maxPages = 5 } = {}) {
   for (const set of TV_DISCOVER_SETS) {
     results.push(await syncTvSeries({ discover: set.params, label: set.label, maxPages }));
   }
-  results.push(...(await syncTvRecent({ maxPages })).results);
+  results.push(...(await syncTvRecent()).results);
   const saved = results.reduce((n, r) => n + r.saved, 0);
   log(`✅ ซีรีส์ตามภาษา/ดูได้ในไทย — เพิ่มใหม่รวม ${saved} เรื่อง`);
   return { saved, results };

@@ -1,6 +1,6 @@
 import './loadEnv.js';
 import prisma from '../src/config/prisma.js';
-import { syncMovies, syncTvSeries, syncAllMedia, syncTvDiscover, syncTvRecent } from '../src/services/tmdbSync.service.js';
+import { syncMovies, syncTvSeries, syncAllMedia, syncTvDiscover, syncTvRecent, syncMoviesRecent } from '../src/services/tmdbSync.service.js';
 import { refreshChanged, refreshStale } from '../src/services/tmdbRefresh.service.js';
 
 // ============================================================
@@ -13,6 +13,8 @@ import { refreshChanged, refreshStale } from '../src/services/tmdbRefresh.servic
 //   node scripts/syncTmdb.js tv 10        # ดึงเฉพาะซีรีย์ 10 หน้าแรก
 //   node scripts/syncTmdb.js tv-discover 25   # ซีรีส์ไทย/เกาหลี/จีน/ญี่ปุ่น/ฝรั่ง/ดูได้ในไทย ชุดละ 25 หน้า
 //   node scripts/syncTmdb.js tv-recent 5      # ซีรีส์เกาหลี/จีน/ญี่ปุ่น/ดูได้ในไทย ที่เพิ่งออนหรือใกล้ออน (ยังมีโหวตน้อย)
+//   node scripts/syncTmdb.js movies-recent 3  # หนังเข้าโรงในไทย + หนังไทย/เกาหลี/ญี่ปุ่น/จีน ที่เพิ่งออกหรือใกล้ฉาย
+//   node scripts/syncTmdb.js recent           # tv-recent + movies-recent (เติมหน้า /upcoming)
 //   node scripts/syncTmdb.js refresh 3         # อัปเดตเรื่องที่ TMDB แจ้งว่าเปลี่ยนใน 3 วัน (cron ทำทุกวัน)
 //   node scripts/syncTmdb.js refresh-stale     # อัปเดตซีรีส์ทั้งหมด + หนังใกล้/เพิ่งฉาย (ครั้งแรกครั้งเดียว)
 //
@@ -36,7 +38,14 @@ async function main() {
       await syncTvDiscover({ maxPages: Number.isFinite(maxPages) ? maxPages : 5 });
       break;
     case 'tv-recent':
-      await syncTvRecent({ maxPages: Number.isFinite(maxPages) ? maxPages : 5 });
+      await syncTvRecent(Number.isFinite(maxPages) ? { maxPages } : {});
+      break;
+    case 'movies-recent':
+      await syncMoviesRecent(Number.isFinite(maxPages) ? { maxPages } : {});
+      break;
+    case 'recent':
+      await syncTvRecent(Number.isFinite(maxPages) ? { maxPages } : {});
+      await syncMoviesRecent(Number.isFinite(maxPages) ? { maxPages } : {});
       break;
     case 'refresh':
       await refreshChanged({ days: Number(pagesArg) || 2 });
@@ -48,7 +57,7 @@ async function main() {
       await syncAllMedia(opts);
       break;
     default:
-      console.error(`คำสั่งไม่ถูกต้อง: "${cmd}" — ใช้ได้: movies | tv | tv-discover | tv-recent | refresh | refresh-stale | all`);
+      console.error(`คำสั่งไม่ถูกต้อง: "${cmd}" — ใช้ได้: movies | tv | tv-discover | tv-recent | movies-recent | recent | refresh | refresh-stale | all`);
       process.exitCode = 1;
   }
 }

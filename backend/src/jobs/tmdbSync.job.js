@@ -1,5 +1,5 @@
 import cron from 'node-cron';
-import { syncMovies, syncTvSeries, syncTvDiscover } from '../services/tmdbSync.service.js';
+import { syncMovies, syncMoviesRecent, syncTvSeries, syncTvDiscover } from '../services/tmdbSync.service.js';
 import { buildSearchAliases } from '../services/searchAliases.service.js';
 import { invalidateSearchIndex } from '../services/search.service.js';
 
@@ -26,6 +26,8 @@ export function startTmdbSyncJob() {
       // กำลังฉาย = หนังใหม่, popular = หนังที่คนกำลังสนใจ
       await syncMovies({ list: 'now_playing', maxPages });
       await syncMovies({ list: 'popular', maxPages });
+      // หนังเข้าโรงในไทย + หนังเอเชียที่เพิ่งออก/ใกล้ฉาย (เติมหน้า /upcoming)
+      await syncMoviesRecent();
       // ซีรีย์: กำลังออกอากาศ + ยอดนิยม
       await syncTvSeries({ list: 'on_the_air', maxPages });
       await syncTvSeries({ list: 'popular', maxPages });
