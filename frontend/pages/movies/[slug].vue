@@ -1,4 +1,6 @@
 <script setup lang="ts">
+// ป้ายเปิดเผยว่าเรื่องย่อมาจาก AI แปล (ยังไม่มีเรื่องย่อไทยทางการ) — ห้ามเอาออก
+const AI_OVERVIEW_NOTE = 'ยังไม่มีเรื่องย่อภาษาไทยอย่างเป็นทางการ ติดจอใช้ AI แปลจากเรื่องย่อต้นฉบับใน TMDB และจะแทนด้วยเรื่องย่อไทยเมื่อมี';
 const NuxtLink = resolveComponent('NuxtLink');
 const route = useRoute();
 const config = useRuntimeConfig();
@@ -306,6 +308,7 @@ function scrollTo(id: string) { document.getElementById(id)?.scrollIntoView({ be
           <!-- เรื่องย่อ (เดสก์ท็อปอยู่ในส่วนหัว) -->
           <p v-if="m.tagline" class="hidden md:block italic text-white/60 mt-5">"{{ m.tagline }}"</p>
           <p v-if="m.overview" class="hidden md:block text-white/85 leading-relaxed mt-2 max-w-3xl">{{ m.overview }}</p>
+          <p v-if="m.overviewAi" class="hidden md:block text-xs text-white/50 mt-1.5" :title="AI_OVERVIEW_NOTE">✨ เรื่องย่อแปลโดย AI จากเรื่องย่อต้นฉบับ อาจคลาดเคลื่อน</p>
 
           <!-- ปุ่มหลัก -->
           <div class="hidden md:flex flex-wrap gap-3 mt-6">
@@ -346,6 +349,7 @@ function scrollTo(id: string) { document.getElementById(id)?.scrollIntoView({ be
           <button v-if="m.overview.length > 180" type="button" class="text-sm text-brand-600 mt-1" @click="showFullOverview = !showFullOverview">
             {{ showFullOverview ? 'ย่อ' : 'อ่านต่อ' }}
           </button>
+          <p v-if="m.overviewAi" class="text-xs text-gray-500 mt-1.5" :title="AI_OVERVIEW_NOTE">✨ เรื่องย่อแปลโดย AI จากเรื่องย่อต้นฉบับ อาจคลาดเคลื่อน</p>
         </section>
 
         <div class="lg:hidden"><WatchProviders :providers="m.watchProviders" :title="m.titleTh || m.title" :is-tv="isTv" /></div>

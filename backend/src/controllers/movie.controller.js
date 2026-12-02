@@ -365,6 +365,11 @@ export async function update(req, res, next) {
   try {
     const { id } = req.params;
     const data = req.body;
+    // แอดมินแก้เรื่องย่อเอง → ไม่ใช่คำแปล AI แล้ว
+    if (typeof data.overview === 'string') {
+      const cur = await prisma.movie.findUnique({ where: { id }, select: { overview: true } });
+      if (cur && cur.overview !== data.overview) data.overviewAi = false;
+    }
     const movie = await prisma.movie.update({
       where: { id },
       data: {

@@ -29,6 +29,7 @@ export async function refreshOne(movie) {
     if (JSON.stringify(value) !== JSON.stringify(movie[key])) data[key] = value;
   };
   set('overview', fresh.overview);
+  if (data.overview) data.overviewAi = false; // TMDB มีเรื่องย่อไทยจริงแล้ว → แทนคำแปล AI
   set('tagline', fresh.tagline);
   set('trailerUrl', fresh.trailerUrl);
   set('releaseDate', fresh.releaseDate);

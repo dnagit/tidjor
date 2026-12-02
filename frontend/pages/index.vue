@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { calendarPath, monthKey, thaiMonth } from '~/utils/calendar';
 const config = useRuntimeConfig();
 
 const ymd = (t: number) => new Date(t).toISOString().slice(0, 10);
@@ -62,7 +63,12 @@ useSeoMeta({
   ogDescription: 'ค้นพบหนังใหม่ อ่านรีวิวจากคนไทย ให้คะแนน และแชร์ความคิดเห็น',
 });
 
+// หน้ารายเดือน "ซีรีส์ใหม่ ธันวาคม 2569" — ชื่อเดือนเปลี่ยนเองทุกเดือน
+const thisMonth = monthKey(0);
+const thisMonthName = thaiMonth(thisMonth).replace(/ \d+$/, '');
 const QUICK = [
+  { to: calendarPath('series', thisMonth), label: `ซีรีส์ใหม่${thisMonthName}`, icon: 'tv' },
+  { to: calendarPath('movies', thisMonth), label: `หนังเข้าโรง${thisMonthName}`, icon: 'film' },
   { to: '/upcoming', label: 'เข้าฉายเร็ว ๆ นี้', icon: 'calendar' },
   { to: '/movies?type=movie&sort=releaseDate', label: 'หนังใหม่', icon: 'film' },
   { to: '/series', label: 'ซีรีส์', icon: 'tv' },

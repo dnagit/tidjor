@@ -1,6 +1,7 @@
 import './loadEnv.js';
 import prisma from '../src/config/prisma.js';
 import { syncMovies, syncTvSeries, syncAllMedia, syncTvDiscover, syncTvRecent, syncMoviesRecent } from '../src/services/tmdbSync.service.js';
+import { translateOverviews } from '../src/services/aiOverview.service.js';
 import { refreshChanged, refreshStale } from '../src/services/tmdbRefresh.service.js';
 
 // ============================================================
@@ -15,6 +16,7 @@ import { refreshChanged, refreshStale } from '../src/services/tmdbRefresh.servic
 //   node scripts/syncTmdb.js tv-recent 5      # ซีรีส์เกาหลี/จีน/ญี่ปุ่น/ดูได้ในไทย ที่เพิ่งออนหรือใกล้ออน (ยังมีโหวตน้อย)
 //   node scripts/syncTmdb.js movies-recent 3  # หนังเข้าโรงในไทย + หนังไทย/เกาหลี/ญี่ปุ่น/จีน ที่เพิ่งออกหรือใกล้ฉาย
 //   node scripts/syncTmdb.js recent           # tv-recent + movies-recent (เติมหน้า /upcoming)
+//   node scripts/syncTmdb.js overviews 500     # AI แปลเรื่องย่อไทย ให้เรื่องใกล้ออนที่ยังไม่มี (cron ทำวันละ 150)
 //   node scripts/syncTmdb.js refresh 3         # อัปเดตเรื่องที่ TMDB แจ้งว่าเปลี่ยนใน 3 วัน (cron ทำทุกวัน)
 //   node scripts/syncTmdb.js refresh-stale     # อัปเดตซีรีส์ทั้งหมด + หนังใกล้/เพิ่งฉาย (ครั้งแรกครั้งเดียว)
 //
@@ -47,6 +49,9 @@ async function main() {
       await syncTvRecent(Number.isFinite(maxPages) ? { maxPages } : {});
       await syncMoviesRecent(Number.isFinite(maxPages) ? { maxPages } : {});
       break;
+    case 'overviews':
+      await translateOverviews({ limit: Number(pagesArg) || 150 });
+      break;
     case 'refresh':
       await refreshChanged({ days: Number(pagesArg) || 2 });
       break;
@@ -57,7 +62,7 @@ async function main() {
       await syncAllMedia(opts);
       break;
     default:
-      console.error(`คำสั่งไม่ถูกต้อง: "${cmd}" — ใช้ได้: movies | tv | tv-discover | tv-recent | movies-recent | recent | refresh | refresh-stale | all`);
+      console.error(`คำสั่งไม่ถูกต้อง: "${cmd}" — ใช้ได้: movies | tv | tv-discover | tv-recent | movies-recent | recent | overviews | refresh | refresh-stale | all`);
       process.exitCode = 1;
   }
 }

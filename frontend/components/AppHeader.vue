@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { calendarPath, monthKey, thaiMonth } from '~/utils/calendar';
+const thisMonth = monthKey(0);
+const thisMonthName = thaiMonth(thisMonth).replace(/ \d+$/, '');
 const auth = useAuthStore();
 const route = useRoute();
 const mobileOpen = ref(false);
@@ -114,6 +117,9 @@ watch(() => route.fullPath, () => { mobileOpen.value = false; searchOpen.value =
             </NuxtLink>
             <NuxtLink to="/upcoming" class="py-3.5 border-b border-gray-100 text-gray-800 font-medium" @click="mobileOpen = false">
               🗓️ เข้าฉายเร็ว ๆ นี้
+            </NuxtLink>
+            <NuxtLink :to="calendarPath('series', thisMonth)" class="py-3.5 border-b border-gray-100 text-gray-800 font-medium" @click="mobileOpen = false">
+              🆕 ซีรีส์ใหม่{{ thisMonthName }}
             </NuxtLink>
             <NuxtLink to="/lists" class="py-3.5 border-b border-gray-100 text-gray-800 font-medium" @click="mobileOpen = false">
               🏆 แนะนำหนังและซีรีส์

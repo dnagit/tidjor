@@ -127,6 +127,10 @@ model Movie {
   tagline       String?
   overview      String? @db.Text // เรื่องย่อ
   overviewTh    String? @db.Text
+  // เรื่องย่อใน overview มาจาก AI แปล (ยังไม่มีเรื่องย่อไทยใน TMDB) → หน้าเว็บแสดงป้ายบอก
+  // TMDB มีเรื่องย่อไทยเมื่อไหร่ refresh เขียนทับและตั้งกลับเป็น false / แอดมินแก้เองก็ตั้งเป็น false
+  overviewAi    Boolean   @default(false)
+  overviewAiAt  DateTime? // ครั้งล่าสุดที่ลองแปล (ไม่มีเรื่องย่อต้นฉบับ → รอลองใหม่ทีหลัง)
 
   // Media
   posterUrl   String?
