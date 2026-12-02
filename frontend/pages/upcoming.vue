@@ -11,10 +11,11 @@ const fetchRange = (type: string, from: number, to: number, order = 'asc') =>
     query: { type, from: ymd(from), to: ymd(to), sort: 'releaseDate', order, limit: 50 },
   });
 
-const [{ data: upcomingMovies }, { data: nowMovies }, { data: series }] = await Promise.all([
+const [{ data: upcomingMovies }, { data: nowMovies }, { data: upcomingSeries }, { data: nowSeries }] = await Promise.all([
   fetchRange('movie', now, now + 120 * DAY),
   fetchRange('movie', now - 21 * DAY, now - DAY, 'desc'),
-  fetchRange('tv', now - 30 * DAY, now + 120 * DAY),
+  fetchRange('tv', now, now + 120 * DAY),
+  fetchRange('tv', now - 30 * DAY, now - DAY, 'desc'),
 ]);
 
 const thMonth = (d: string) => new Date(d).toLocaleDateString('th-TH', { month: 'long', year: 'numeric' });
@@ -31,9 +32,15 @@ function byMonth(items: any[] = []) {
   return groups;
 }
 const movieGroups = computed(() => byMonth(upcomingMovies.value?.items));
-const seriesGroups = computed(() => byMonth(series.value?.items));
+const seriesGroups = computed(() => byMonth(upcomingSeries.value?.items));
 
-const tab = ref<'movie' | 'tv'>('movie');
+// แท็บอยู่ใน URL (?tab=tv) — ลิงก์ "ซีรีส์ใกล้ออน" จากหน้าแรกเปิดแท็บซีรีส์ได้ตรง
+const route = useRoute();
+const router = useRouter();
+const tab = computed<'movie' | 'tv'>({
+  get: () => (route.query.tab === 'tv' ? 'tv' : 'movie'),
+  set: (v) => { router.replace({ query: { ...route.query, tab: v === 'tv' ? 'tv' : undefined } }); },
+});
 const monthNow = new Date().toLocaleDateString('th-TH', { month: 'long', year: 'numeric' });
 
 useSeoMeta({
@@ -49,8 +56,8 @@ useSeoMeta({
     <p class="text-gray-600 mb-6">ปฏิทินวันฉาย {{ monthNow }} และเดือนถัดไป อัปเดตทุกวัน · วันฉายอาจต่างกันในแต่ละประเทศ</p>
 
     <div class="flex gap-2 mb-8">
-      <button class="btn-outline text-sm" :class="tab === 'movie' && 'bg-brand-50 border-brand-300'" @click="tab = 'movie'">🎬 หนัง</button>
-      <button class="btn-outline text-sm" :class="tab === 'tv' && 'bg-brand-50 border-brand-300'" @click="tab = 'tv'">📺 ซีรีส์</button>
+      <button class="btn-outline text-sm" :class="tab === 'movie' && 'bg-brand-50 border-brand-300'" :aria-pressed="tab === 'movie'" @click="tab = 'movie'">🎬 หนัง</button>
+      <button class="btn-outline text-sm" :class="tab === 'tv' && 'bg-brand-50 border-brand-300'" :aria-pressed="tab === 'tv'" @click="tab = 'tv'">📺 ซีรีส์</button>
     </div>
 
     <!-- หนัง: ทั้งสองส่วนอยู่ใน HTML เสมอ (ซ่อนด้วย v-show) ให้ Google อ่านได้ครบ -->
@@ -79,7 +86,7 @@ useSeoMeta({
 
     <div v-show="tab === 'tv'">
       <section v-for="g in seriesGroups" :key="g.month" class="mb-10">
-        <h2 class="text-2xl font-bold mb-4">ซีรีส์ออนใหม่{{ g.month }}</h2>
+        <h2 class="text-2xl font-bold mb-4">ซีรีส์ใกล้ออน{{ g.month }}</h2>
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
           <div v-for="m in g.items" :key="m.id">
             <p class="text-sm font-semibold text-brand-600 mb-1">{{ thDay(m.releaseDate) }}</p>
@@ -87,7 +94,17 @@ useSeoMeta({
           </div>
         </div>
       </section>
-      <p v-if="!seriesGroups.length" class="text-gray-500">ยังไม่มีข้อมูลซีรีส์ใหม่</p>
+      <p v-if="!seriesGroups.length" class="text-gray-500 mb-10">ยังไม่มีข้อมูลซีรีส์ที่กำลังจะออน</p>
+
+      <section v-if="nowSeries?.items?.length" class="mb-10">
+        <h2 class="text-2xl font-bold mb-4">เพิ่งออน</h2>
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+          <div v-for="m in nowSeries.items" :key="m.id">
+            <p class="text-sm text-gray-500 mb-1">{{ thDay(m.releaseDate) }}</p>
+            <MovieCard :movie="m" />
+          </div>
+        </div>
+      </section>
     </div>
 
     <p class="text-sm text-gray-500 mt-4">

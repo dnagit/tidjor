@@ -236,7 +236,8 @@ export async function syncMovies({ maxPages = Infinity, startPage = 1, list = 'p
 // list: 'popular' | 'on_the_air' (กำลังออกอากาศ) | 'airing_today' | 'top_rated'
 // ============================================================
 // discover = params ของ /discover/tv (ใช้แทน list) เช่น { with_original_language: 'th' }
-export async function syncTvSeries({ maxPages = Infinity, startPage = 1, list = 'popular', discover: discoverParams, label } = {}) {
+// filter(item) = คัดจากผลค้นหาก่อนดึงรายละเอียด (ไม่ผ่าน = ข้าม)
+export async function syncTvSeries({ maxPages = Infinity, startPage = 1, list = 'popular', discover: discoverParams, label, filter } = {}) {
   let saved = 0;
   let skipped = 0;
   let failed = 0;
@@ -260,6 +261,7 @@ export async function syncTvSeries({ maxPages = Infinity, startPage = 1, list = 
     }
 
     for (const item of data.results || []) {
+      if (filter && !filter(item)) { skipped++; continue; }
       try {
         // เช็คซ้ำก่อน: ถ้ามีแล้ว ข้ามเลย
         const exists = await prisma.movie.findUnique({
@@ -302,11 +304,36 @@ export const TV_DISCOVER_SETS = [
   { label: 'ซีรีส์ฝรั่ง', params: { with_original_language: 'en', 'vote_count.gte': 300, ...NO_VARIETY } },
 ];
 
+// ซีรีส์ที่เพิ่งออน/ใกล้ออน — ยังมีคนโหวตน้อย ชุดด้านบน (ตั้งขั้นต่ำโหวตไว้) จึงไม่เจอ
+// เอาเฉพาะเรื่องที่มีโปสเตอร์ และมีชื่อภาษาไทยใน TMDB (แปลว่ามีคนไทยสนใจ/มีลงในไทย) หรือกำลังเป็นที่สนใจ
+const RECENT_DAYS_BACK = 90;
+const RECENT_DAYS_AHEAD = 120; // เท่ากับหน้า /upcoming
+const ymd = (offsetDays) => new Date(Date.now() + offsetDays * 864e5).toISOString().slice(0, 10);
+const worthAdding = (t) => !!t.poster_path && (t.name !== t.original_name || (t.popularity || 0) >= 30);
+const recentSets = () => {
+  const window = { 'first_air_date.gte': ymd(-RECENT_DAYS_BACK), 'first_air_date.lte': ymd(RECENT_DAYS_AHEAD), ...NO_VARIETY };
+  return [
+    { label: 'ซีรีส์เกาหลีใหม่/ใกล้ออน', params: { with_original_language: 'ko', ...window } },
+    { label: 'ซีรีส์จีนใหม่/ใกล้ออน', params: { with_original_language: 'zh', ...window } },
+    { label: 'ซีรีส์ญี่ปุ่นใหม่/ใกล้ออน', params: { with_original_language: 'ja', ...window } },
+    { label: 'ซีรีส์ใหม่ที่ดูได้ในไทย', params: { watch_region: 'TH', with_watch_monetization_types: 'flatrate|free|ads', ...window } },
+  ];
+};
+
+export async function syncTvRecent({ maxPages = 5 } = {}) {
+  const results = [];
+  for (const set of recentSets()) {
+    results.push(await syncTvSeries({ discover: set.params, label: set.label, maxPages, filter: worthAdding }));
+  }
+  return { saved: results.reduce((n, r) => n + r.saved, 0), results };
+}
+
 export async function syncTvDiscover({ maxPages = 5 } = {}) {
   const results = [];
   for (const set of TV_DISCOVER_SETS) {
     results.push(await syncTvSeries({ discover: set.params, label: set.label, maxPages }));
   }
+  results.push(...(await syncTvRecent({ maxPages })).results);
   const saved = results.reduce((n, r) => n + r.saved, 0);
   log(`✅ ซีรีส์ตามภาษา/ดูได้ในไทย — เพิ่มใหม่รวม ${saved} เรื่อง`);
   return { saved, results };
