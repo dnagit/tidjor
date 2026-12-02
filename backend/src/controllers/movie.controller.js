@@ -53,11 +53,15 @@ export async function list(req, res, next) {
     }
 
     // seasons=1 (ซีรีส์ + from/to): นับซีซั่นใหม่ของซีรีส์เก่าด้วย — วันที่ที่ใช้ = วันออนของซีซั่นที่อยู่ในช่วง
+    const SEASON_SKIP_GENRES = ['news', 'talk', 'reality'];
+    const SEASON_MAX = 10;
     const withSeasons = (seasons === '1' || seasons === 'true') && type === 'tv' && where.releaseDate && !year && !ranked;
     if (withSeasons) {
       const range = where.releaseDate;
       delete where.releaseDate;
       where.OR = [{ releaseDate: range }, { latestSeasonAt: range }];
+      // ตัดข่าว/ทอล์กโชว์/เรียลลิตี้ — รายการพวกนี้ขึ้น "ซีซั่นใหม่" ทุกปี ไม่ใช่ซีรีส์ที่คนรอ
+      where.AND = [...(where.AND || []), { genres: { none: { genre: { slug: { in: SEASON_SKIP_GENRES } } } } }];
     }
 
     // กรองตามภาษาต้นฉบับ เช่น lang=th (หนังไทย)
@@ -81,7 +85,7 @@ export async function list(req, res, next) {
       const all = (await prisma.movie.findMany({ where, select, take: 1000 })).map((m) => {
         const season = !inRange(m.releaseDate) && inRange(m.latestSeasonAt);
         return { ...m, airDate: season ? m.latestSeasonAt : m.releaseDate, airSeason: season ? m.latestSeason : 1 };
-      });
+      }).filter((m) => m.airSeason <= SEASON_MAX); // ซีซั่นเกิน 10 = รายการยาว/การ์ตูนเด็กที่ทำต่อทุกปี
       const dir = order === 'asc' ? 1 : -1;
       all.sort((a, b) => dir * (a.airDate - b.airDate) || b.popularity - a.popularity || a.id.localeCompare(b.id));
       total = all.length;
