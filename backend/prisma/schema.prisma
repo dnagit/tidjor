@@ -508,3 +508,12 @@ model TmdbMedia {
   @@index([popularity])
   @@map("tmdb_media")
 }
+
+// รายงานประจำสัปดาห์ (SEO) — เก็บจำนวนหน้าใน sitemap ทุกครั้งที่ออกรายงาน (คำนวณย้อนหลังไม่ได้)
+model SeoSnapshot {
+  date          DateTime @id @db.Date // วันที่ออกรายงาน (เวลาไทย)
+  sitemapMovies Int // หน้าหนัง/ซีรีส์ใน sitemap
+  news          Int // ข่าวที่เผยแพร่
+  lists         Int // ลิสต์แนะนำที่เผยแพร่
+  createdAt     DateTime @default(now())
+}

@@ -1,5 +1,13 @@
 import prisma from '../config/prisma.js';
 import { recomputeMovieStats } from '../services/movieStats.service.js';
+import { weeklyRows } from '../services/seoReport.service.js';
+
+// รายงานย้อนหลังรายสัปดาห์ (เรื่องใหม่ / เรื่องย่อ AI / รีวิว / sitemap)
+export async function weekly(req, res, next) {
+  try {
+    res.json(await weeklyRows(Math.min(Number(req.query.weeks) || 8, 26)));
+  } catch (err) { next(err); }
+}
 
 export async function dashboard(req, res, next) {
   try {

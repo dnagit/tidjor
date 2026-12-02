@@ -7,6 +7,7 @@ import { startNotificationJob } from './jobs/notification.job.js';
 import { startAiListJob } from './jobs/aiList.job.js';
 import { startTmdbRefreshJob } from './jobs/tmdbRefresh.job.js';
 import { startYoutubeSyncJob } from './jobs/youtubeSync.job.js';
+import { startSeoReportJob } from './jobs/seoReport.job.js';
 
 const PORT = process.env.PORT || 4000;
 
@@ -19,4 +20,5 @@ app.listen(PORT, () => {
   startAiListJob();
   startTmdbRefreshJob();
   startYoutubeSyncJob();
+  startSeoReportJob();
 });

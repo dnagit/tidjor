@@ -258,18 +258,26 @@ export async function similar(req, res, next) {
   } catch (err) { next(err); }
 }
 
+// เงื่อนไข "อยู่ใน sitemap" (หน้าหนัง/ซีรีส์) — ใช้ทั้ง sitemap.xml และรายงานประจำสัปดาห์
+const sitemapWhereSql = () => Prisma.sql`m."isPublished" = true
+  AND (
+    ${basicIndexableSql()}
+    OR EXISTS (SELECT 1 FROM "NewsArticle" n WHERE n."movieId" = m.id AND n."isPublished" = true)
+    OR EXISTS (SELECT 1 FROM "Clip" c WHERE c."movieId" = m.id AND c."isPublished" = true)
+  )`;
+
+export async function countSitemapMovies() {
+  const [r] = await prisma.$queryRaw`SELECT count(*)::int AS n FROM "Movie" m WHERE ${sitemapWhereSql()}`;
+  return r.n;
+}
+
 // slug ทั้งหมดสำหรับ sitemap.xml ใน request เดียว (list API จำกัด 50 ต่อหน้า) — เฉพาะหน้าที่ indexable
 export async function sitemap(req, res, next) {
   try {
     const items = await prisma.$queryRaw`
       SELECT m.slug, m."mediaType", m."updatedAt"
       FROM "Movie" m
-      WHERE m."isPublished" = true
-        AND (
-          ${basicIndexableSql()}
-          OR EXISTS (SELECT 1 FROM "NewsArticle" n WHERE n."movieId" = m.id AND n."isPublished" = true)
-          OR EXISTS (SELECT 1 FROM "Clip" c WHERE c."movieId" = m.id AND c."isPublished" = true)
-        )
+      WHERE ${sitemapWhereSql()}
       ORDER BY m."releaseDate" DESC NULLS LAST`;
     res.set('Cache-Control', 'public, max-age=3600');
     res.json({ items });

@@ -45,6 +45,7 @@ const KIND: Record<string, { icon: string; cls: string }> = {
   stream: { icon: 'play', cls: 'bg-emerald-600' },
   comment: { icon: 'comment', cls: 'bg-sky-600' },
   season: { icon: 'tv', cls: 'bg-indigo-600' },
+  report: { icon: 'layers', cls: 'bg-gray-700' },
 };
 const kind = (n: any) => KIND[String(n.key || '').split(':')[0]] || { icon: 'bell', cls: 'bg-ink' };
 const clean = (s: string) => s.replace(/^[\p{Extended_Pictographic}️‍\s]+/u, '');
