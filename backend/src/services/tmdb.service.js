@@ -111,6 +111,14 @@ const TV_STATUS = { 'In Production': 'IN_PRODUCTION', Planned: 'UPCOMING', Pilot
 
 // แปลงข้อมูลซีรีส์ TMDB → schema Movie (mediaType = tv)
 // ต้องดึง details ด้วย append_to_response: 'credits,videos,external_ids'
+// ซีซั่นล่าสุดที่มีวันออน (ตั้งแต่ซีซั่น 2) — รวมซีซั่นที่ประกาศวันแล้วแต่ยังไม่ออน
+function latestSeason(tmdb) {
+  const s = (tmdb.seasons || [])
+    .filter((x) => x.season_number >= 2 && x.air_date)
+    .sort((a, b) => b.season_number - a.season_number)[0];
+  return s ? { latestSeason: s.season_number, latestSeasonAt: new Date(s.air_date) } : {};
+}
+
 export function mapTmdbTv(tmdb, slug) {
   const trailer = tmdb.videos?.results?.find(v => v.site === 'YouTube' && v.type === 'Trailer');
   return {
@@ -143,6 +151,7 @@ export function mapTmdbTv(tmdb, slug) {
     studio: tmdb.networks?.[0]?.name || tmdb.production_companies?.[0]?.name,
     numberOfSeasons: tmdb.number_of_seasons ?? null,
     numberOfEpisodes: tmdb.number_of_episodes ?? null,
+    ...latestSeason(tmdb),
     tmdbGenreIds: tmdb.genres?.map(g => g.id) || [],
   };
 }

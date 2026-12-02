@@ -37,7 +37,7 @@ const [
   // ซีรีส์เกาหลี — ยอดนิยมในช่วง 1 ปี (ไม่งั้นเรื่องเก่าที่ดังมากครองแถว เรื่องใหม่ไม่ขึ้น)
   api({ type: 'tv', lang: 'ko', sort: 'popularity', order: 'desc', from: ymd(Date.now() - 365 * 864e5), to: ymd(Date.now() + 120 * 864e5), limit: 16 }),
   // ซีรีส์ใกล้ออน — 120 วันข้างหน้า
-  api({ type: 'tv', from: ymd(Date.now()), to: ymd(Date.now() + 120 * 864e5), sort: 'releaseDate', order: 'asc', limit: 16 }),
+  api({ type: 'tv', from: ymd(Date.now()), to: ymd(Date.now() + 120 * 864e5), sort: 'releaseDate', order: 'asc', seasons: 1, limit: 16 }),
   api({ limit: 12 }, '/api/clips'),
 ]);
 

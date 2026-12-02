@@ -240,6 +240,7 @@ const facts = [
   { label: isTv ? 'เริ่มออกอากาศ' : 'วันฉาย', value: releaseText },
   { label: isTv ? 'ผู้สร้าง' : 'ผู้กำกับ', value: m.director },
   { label: isTv ? 'ช่อง/แพลตฟอร์ม' : 'สตูดิโอ', value: m.studio },
+  { label: m.latestSeasonAt && new Date(m.latestSeasonAt).getTime() > Date.now() ? `ซีซั่น ${m.latestSeason} เริ่มออน` : '', value: isTv && m.latestSeasonAt && new Date(m.latestSeasonAt).getTime() > Date.now() ? new Date(m.latestSeasonAt).toLocaleDateString('th-TH', { dateStyle: 'long' }) : null },
   { label: 'จำนวน', value: isTv && m.numberOfSeasons ? `${m.numberOfSeasons} ซีซั่น${m.numberOfEpisodes ? ` · ${m.numberOfEpisodes} ตอน` : ''}` : null },
   { label: 'ความยาว', value: m.runtime ? `${m.runtime} นาที${isTv ? '/ตอน' : ''}` : null },
   { label: 'ภาษา', value: m.originalLanguage ? (LANG_TH[m.originalLanguage] || m.originalLanguage.toUpperCase()) : null },

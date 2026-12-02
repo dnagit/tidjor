@@ -5,11 +5,13 @@ const DAY = 24 * 60 * 60 * 1000;
 const ymd = (t: number) => new Date(t).toISOString().slice(0, 10);
 const now = Date.now();
 
+// ซีรีส์: seasons=1 → นับซีซั่นใหม่ของซีรีส์เก่าด้วย (เช่น Signal ซีซั่น 2) วันที่อยู่ใน airDate
 const fetchRange = (type: string, from: number, to: number, order = 'asc') =>
   useFetch<{ items: any[] }>('/api/movies', {
     baseURL: config.public.apiBase,
-    query: { type, from: ymd(from), to: ymd(to), sort: 'releaseDate', order, limit: 50 },
+    query: { type, from: ymd(from), to: ymd(to), sort: 'releaseDate', order, limit: 50, ...(type === 'tv' && { seasons: 1 }) },
   });
+const dateOf = (m: any) => m.airDate || m.releaseDate;
 
 const [{ data: upcomingMovies }, { data: nowMovies }, { data: upcomingSeries }, { data: nowSeries }] = await Promise.all([
   fetchRange('movie', now, now + 120 * DAY),
@@ -24,7 +26,7 @@ const thDay = (d: string) => new Date(d).toLocaleDateString('th-TH', { day: 'num
 function byMonth(items: any[] = []) {
   const groups: { month: string; items: any[] }[] = [];
   for (const m of items) {
-    const month = thMonth(m.releaseDate);
+    const month = thMonth(dateOf(m));
     const g = groups.at(-1);
     if (g?.month === month) g.items.push(m);
     else groups.push({ month, items: [m] });
@@ -89,7 +91,7 @@ useSeoMeta({
         <h2 class="text-2xl font-bold mb-4">ซีรีส์ใกล้ออน{{ g.month }}</h2>
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
           <div v-for="m in g.items" :key="m.id">
-            <p class="text-sm font-semibold text-brand-600 mb-1">{{ thDay(m.releaseDate) }}</p>
+            <p class="text-sm font-semibold text-brand-600 mb-1">{{ thDay(dateOf(m)) }}<template v-if="m.airSeason > 1"> · ซีซั่น {{ m.airSeason }}</template></p>
             <MovieCard :movie="m" />
           </div>
         </div>
@@ -100,7 +102,7 @@ useSeoMeta({
         <h2 class="text-2xl font-bold mb-4">เพิ่งออน</h2>
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
           <div v-for="m in nowSeries.items" :key="m.id">
-            <p class="text-sm text-gray-500 mb-1">{{ thDay(m.releaseDate) }}</p>
+            <p class="text-sm text-gray-500 mb-1">{{ thDay(dateOf(m)) }}<template v-if="m.airSeason > 1"> · ซีซั่น {{ m.airSeason }}</template></p>
             <MovieCard :movie="m" />
           </div>
         </div>

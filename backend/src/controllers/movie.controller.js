@@ -13,7 +13,7 @@ import fs from 'fs/promises';
 export async function list(req, res, next) {
   try {
     const {
-      q, genre, year, released, lang, type, from, to, order = 'desc',
+      q, genre, year, released, lang, type, from, to, order = 'desc', seasons,
       page = 1, limit = 20,
     } = req.query;
     // มีคำค้น → ค่าเริ่มต้นเรียงตามความใกล้เคียง (relevance)
@@ -52,6 +52,14 @@ export async function list(req, res, next) {
       if (toDate && !Number.isNaN(toDate.getTime())) where.releaseDate.lte = toDate;
     }
 
+    // seasons=1 (ซีรีส์ + from/to): นับซีซั่นใหม่ของซีรีส์เก่าด้วย — วันที่ที่ใช้ = วันออนของซีซั่นที่อยู่ในช่วง
+    const withSeasons = (seasons === '1' || seasons === 'true') && type === 'tv' && where.releaseDate && !year && !ranked;
+    if (withSeasons) {
+      const range = where.releaseDate;
+      delete where.releaseDate;
+      where.OR = [{ releaseDate: range }, { latestSeasonAt: range }];
+    }
+
     // กรองตามภาษาต้นฉบับ เช่น lang=th (หนังไทย)
     if (lang) where.originalLanguage = lang;
 
@@ -61,13 +69,24 @@ export async function list(req, res, next) {
     const select = {
       id: true, slug: true, title: true, titleTh: true, posterUrl: true,
       releaseDate: true, averageRating: true, ratingCount: true, reviewCount: true,
-      mediaType: true, numberOfSeasons: true,
+      mediaType: true, numberOfSeasons: true, latestSeason: true, latestSeasonAt: true, popularity: true,
       genres: { select: { genre: { select: { name: true, nameTh: true, slug: true } } } },
     };
 
     let items;
     let total;
-    if (ranked && sort === 'relevance') {
+    if (withSeasons) {
+      // วันที่ของแต่ละเรื่อง = ซีซั่นแรก ถ้าอยู่ในช่วง ไม่งั้นซีซั่นล่าสุด → เรียงและแบ่งหน้าในหน่วยความจำ (ในช่วงไม่กี่เดือนมีไม่มาก)
+      const inRange = (d) => d && (!fromDate || d >= fromDate) && (!toDate || d <= toDate);
+      const all = (await prisma.movie.findMany({ where, select, take: 1000 })).map((m) => {
+        const season = !inRange(m.releaseDate) && inRange(m.latestSeasonAt);
+        return { ...m, airDate: season ? m.latestSeasonAt : m.releaseDate, airSeason: season ? m.latestSeason : 1 };
+      });
+      const dir = order === 'asc' ? 1 : -1;
+      all.sort((a, b) => dir * (a.airDate - b.airDate) || b.popularity - a.popularity || a.id.localeCompare(b.id));
+      total = all.length;
+      items = all.slice(skip, skip + take);
+    } else if (ranked && sort === 'relevance') {
       // เรียงตามคะแนนค้นหา (ผลลัพธ์ไม่เกิน 600 เรื่อง → กรองแล้วแบ่งหน้าในหน่วยความจำ)
       const rank = new Map(ranked.map((r, i) => [r.id, i]));
       const all = await prisma.movie.findMany({ where, select });

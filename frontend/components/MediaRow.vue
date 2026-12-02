@@ -36,7 +36,7 @@ const thDay = (d: string) => new Date(d).toLocaleDateString('th-TH', { day: 'num
     </div>
     <div ref="scroller" class="-mx-4 px-4 flex gap-3 md:gap-4 overflow-x-auto snap-x snap-mandatory scroll-px-4 pb-2 scrollbar-none" @scroll.passive="update">
       <div v-for="m in items" :key="m.id" class="w-[38%] sm:w-[28%] md:w-[22%] lg:w-[15.5%] shrink-0 snap-start">
-        <p v-if="showDate && m.releaseDate" class="text-xs font-semibold text-brand-600 mb-1">{{ thDay(m.releaseDate) }}</p>
+        <p v-if="showDate && (m.airDate || m.releaseDate)" class="text-xs font-semibold text-brand-600 mb-1">{{ thDay(m.airDate || m.releaseDate) }}<template v-if="m.airSeason > 1"> · ซีซั่น {{ m.airSeason }}</template></p>
         <MovieCard :movie="m" />
       </div>
     </div>

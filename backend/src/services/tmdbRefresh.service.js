@@ -45,6 +45,8 @@ export async function refreshOne(movie) {
   if (tv) {
     set('numberOfSeasons', fresh.numberOfSeasons);
     set('numberOfEpisodes', fresh.numberOfEpisodes);
+    set('latestSeason', fresh.latestSeason);
+    set('latestSeasonAt', fresh.latestSeasonAt);
   }
   // ความนิยมเปลี่ยนทุกวัน → อัปเดตแยก และคง updatedAt เดิม (ไม่ให้ lastmod ใน sitemap เปลี่ยนทุกวัน)
   if (!Object.keys(data).length) {
@@ -60,6 +62,9 @@ export async function refreshOne(movie) {
     const clash = await prisma.movie.findFirst({ where: { imdbId: data.imdbId, id: { not: movie.id } }, select: { id: true } });
     if (clash) delete data.imdbId;
   }
+  // เติมแค่ข้อมูลซีซั่นล่าสุด (เช่น ตอนเติมย้อนหลังทั้งเว็บ) → คง updatedAt เดิม ไม่ให้ lastmod ใน sitemap เปลี่ยนทุกเรื่อง
+  const minor = Object.keys(data).every((k) => ['latestSeason', 'latestSeasonAt', 'popularity'].includes(k));
+  if (minor) data.updatedAt = movie.updatedAt;
   await prisma.movie.update({ where: { id: movie.id }, data });
 
   // ซีซั่นใหม่ → แจ้งเตือน (รวมคนที่ดูซีซั่นก่อนจบแล้ว)
@@ -76,7 +81,7 @@ export async function refreshOne(movie) {
 const select = {
   id: true, slug: true, tmdbId: true, mediaType: true, title: true, titleTh: true, posterUrl: true, backdropUrl: true,
   overview: true, tagline: true, trailerUrl: true, releaseDate: true, runtime: true, status: true, director: true,
-  studio: true, imdbId: true, cast: true, numberOfSeasons: true, numberOfEpisodes: true,
+  studio: true, imdbId: true, cast: true, numberOfSeasons: true, numberOfEpisodes: true, latestSeason: true, latestSeasonAt: true,
   popularity: true, updatedAt: true,
 };
 
