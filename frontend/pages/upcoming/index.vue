@@ -81,13 +81,13 @@ useSeoMeta({
     <!-- หนัง: ทั้งสองส่วนอยู่ใน HTML เสมอ (ซ่อนด้วย v-show) ให้ Google อ่านได้ครบ -->
     <div v-show="tab === 'movie'">
       <section v-for="g in movieGroups" :key="g.month" class="mb-10">
-        <h2 class="text-2xl font-bold mb-4 flex flex-wrap items-baseline gap-x-3">
+        <h2 class="text-2xl font-bold mb-6 flex flex-wrap items-baseline gap-x-3">
           หนังเข้าฉาย{{ g.month }}
           <NuxtLink :to="calendarPath('movies', g.key)" class="text-sm font-normal text-brand-600 hover:underline">ดูทั้งเดือน ›</NuxtLink>
         </h2>
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
           <div v-for="m in g.items" :key="m.id">
-            <p class="text-sm font-semibold text-brand-600 mb-1">{{ thDay(m.releaseDate) }}</p>
+            <p class="inline-flex items-center text-xs font-semibold text-brand-700 bg-brand-50 border border-brand-200 rounded-full px-2.5 py-0.5 mb-2">{{ thDay(m.releaseDate) }}</p>
             <MovieCard :movie="m" />
           </div>
         </div>
@@ -95,10 +95,10 @@ useSeoMeta({
       <p v-if="!movieGroups.length" class="text-gray-500 mb-10">ยังไม่มีข้อมูลหนังที่กำลังจะเข้าฉาย</p>
 
       <section v-if="nowMovies?.items?.length" class="mb-10">
-        <h2 class="text-2xl font-bold mb-4">เพิ่งเข้าฉาย</h2>
+        <h2 class="text-2xl font-bold mb-6">เพิ่งเข้าฉาย</h2>
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
           <div v-for="m in nowMovies.items" :key="m.id">
-            <p class="text-sm text-gray-500 mb-1">{{ thDay(m.releaseDate) }}</p>
+            <p class="inline-flex items-center text-xs text-gray-600 bg-gray-100 rounded-full px-2.5 py-0.5 mb-2">{{ thDay(m.releaseDate) }}</p>
             <MovieCard :movie="m" />
           </div>
         </div>
@@ -107,13 +107,13 @@ useSeoMeta({
 
     <div v-show="tab === 'tv'">
       <section v-for="g in seriesGroups" :key="g.month" class="mb-10">
-        <h2 class="text-2xl font-bold mb-4 flex flex-wrap items-baseline gap-x-3">
+        <h2 class="text-2xl font-bold mb-6 flex flex-wrap items-baseline gap-x-3">
           ซีรีส์ใกล้ออน{{ g.month }}
           <NuxtLink :to="calendarPath('series', g.key)" class="text-sm font-normal text-brand-600 hover:underline">ดูทั้งเดือน ›</NuxtLink>
         </h2>
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
           <div v-for="m in g.items" :key="m.id">
-            <p class="text-sm font-semibold text-brand-600 mb-1">{{ thDay(dateOf(m)) }}<template v-if="m.airSeason > 1"> · ซีซั่น {{ m.airSeason }}</template></p>
+            <p class="inline-flex items-center text-xs font-semibold text-brand-700 bg-brand-50 border border-brand-200 rounded-full px-2.5 py-0.5 mb-2">{{ thDay(dateOf(m)) }}<template v-if="m.airSeason > 1"> · ซีซั่น {{ m.airSeason }}</template></p>
             <MovieCard :movie="m" />
           </div>
         </div>
@@ -121,10 +121,10 @@ useSeoMeta({
       <p v-if="!seriesGroups.length" class="text-gray-500 mb-10">ยังไม่มีข้อมูลซีรีส์ที่กำลังจะออน</p>
 
       <section v-if="nowSeries?.items?.length" class="mb-10">
-        <h2 class="text-2xl font-bold mb-4">เพิ่งออน</h2>
+        <h2 class="text-2xl font-bold mb-6">เพิ่งออน</h2>
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
           <div v-for="m in nowSeries.items" :key="m.id">
-            <p class="text-sm text-gray-500 mb-1">{{ thDay(dateOf(m)) }}<template v-if="m.airSeason > 1"> · ซีซั่น {{ m.airSeason }}</template></p>
+            <p class="inline-flex items-center text-xs text-gray-600 bg-gray-100 rounded-full px-2.5 py-0.5 mb-2">{{ thDay(dateOf(m)) }}<template v-if="m.airSeason > 1"> · ซีซั่น {{ m.airSeason }}</template></p>
             <MovieCard :movie="m" />
           </div>
         </div>
