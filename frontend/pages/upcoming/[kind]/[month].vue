@@ -142,7 +142,7 @@ useHead({
 
     <section v-for="g in groups" :id="g.key" :key="g.key" class="mb-10 scroll-mt-20">
       <h2 class="text-2xl font-bold mb-6">{{ g.title }} {{ monthTh }}</h2>
-      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-4 gap-y-8">
         <div v-for="m in g.items" :key="m.id">
           <p class="inline-flex items-center text-xs font-semibold text-brand-700 bg-brand-50 border border-brand-200 rounded-full px-2.5 py-0.5 mb-2">
             {{ thDay(m.airDate) }}<template v-if="m.airSeason > 1"> · ซีซั่น {{ m.airSeason }}</template>
