@@ -87,7 +87,7 @@ async function createMovie() {
 }
 
 // ==== Edit poster / backdrop ====
-const editing = ref<{ id: string; title: string; posterUrl: string; backdropUrl: string } | null>(null);
+const editing = ref<{ id: string; title: string; posterUrl: string; backdropUrl: string; aliases: string | null } | null>(null);
 const editUploading = ref<'poster' | 'backdrop' | null>(null);
 const savingEdit = ref(false);
 
@@ -99,9 +99,10 @@ async function openEdit(m: any) {
       title: full.titleTh || full.title,
       posterUrl: full.posterUrl || '',
       backdropUrl: full.backdropUrl || '',
+      aliases: (full.searchAliases || []).join(', '),
     };
   } catch {
-    editing.value = { id: m.id, title: m.titleTh || m.title, posterUrl: m.posterUrl || '', backdropUrl: '' };
+    editing.value = { id: m.id, title: m.titleTh || m.title, posterUrl: m.posterUrl || '', backdropUrl: '', aliases: null };
   }
 }
 
@@ -127,6 +128,7 @@ async function saveEdit() {
     await api.patch(`/api/movies/${editing.value.id}`, {
       posterUrl: editing.value.posterUrl || null,
       backdropUrl: editing.value.backdropUrl || null,
+      ...(editing.value.aliases !== null && { searchAliases: editing.value.aliases }),
     });
     editing.value = null;
     await refresh();
@@ -254,7 +256,7 @@ useSeoMeta({ title: 'จัดการหนัง', robots: 'noindex' });
     <!-- EDIT MODAL -->
     <div v-if="editing" class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" @click.self="editing = null">
       <div class="bg-white rounded-xl2 p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto">
-        <h2 class="font-bold text-lg mb-4">แก้ไขรูปภาพ: {{ editing.title }}</h2>
+        <h2 class="font-bold text-lg mb-4">แก้ไข: {{ editing.title }}</h2>
 
         <!-- Poster -->
         <div class="mb-5">
@@ -278,6 +280,13 @@ useSeoMeta({ title: 'จัดการหนัง', robots: 'noindex' });
             <input v-model="editing.backdropUrl" placeholder="URL backdrop" class="input" />
             <p v-if="editUploading === 'backdrop'" class="text-xs text-gray-500">กำลังอัปโหลด...</p>
           </div>
+        </div>
+
+        <!-- ชื่อเรียกอื่น (ค้นหา) -->
+        <div v-if="editing.aliases !== null" class="mb-5">
+          <label class="block text-sm text-gray-600 mb-1">ชื่อเรียกอื่นสำหรับค้นหา</label>
+          <textarea v-model="editing.aliases" rows="2" class="input" placeholder="เช่น คู่หูทนายป่วน, Good Partner" />
+          <p class="text-xs text-gray-500 mt-1">คั่นด้วย , — ใช้ใส่ชื่อไทยที่ Netflix/ช่องทีวีใช้ หรือชื่อที่คนเรียกกัน ค้นหาเจอภายในไม่กี่วินาที</p>
         </div>
 
         <div class="flex justify-end gap-2 mt-4">

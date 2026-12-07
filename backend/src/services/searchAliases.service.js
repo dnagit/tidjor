@@ -67,7 +67,7 @@ export async function buildSearchAliases({ limit = 1000, ai = !!process.env.ANTH
     where: { aliasesAt: null, isPublished: true },
     orderBy: [{ watchlistCount: 'desc' }, { ratingCount: 'desc' }, { popularity: 'desc' }],
     take: limit,
-    select: { id: true, tmdbId: true, mediaType: true, title: true, titleTh: true, titleEn: true, originalTitle: true, updatedAt: true },
+    select: { id: true, tmdbId: true, mediaType: true, title: true, titleTh: true, titleEn: true, originalTitle: true, searchAliases: true, updatedAt: true },
   });
   log(`${movies.length} เรื่อง`);
 
@@ -105,7 +105,8 @@ export async function buildSearchAliases({ limit = 1000, ai = !!process.env.ANTH
 
 async function save(m, aliases) {
   const known = new Set([m.title, m.titleTh, m.titleEn, m.originalTitle].filter(Boolean).map((s) => s.toLowerCase()));
-  const searchAliases = [...new Set(aliases.map((a) => a.trim()).filter((a) => a && !known.has(a.toLowerCase())))].slice(0, 8);
+  // คงชื่อที่แอดมินใส่ไว้เองด้วย
+  const searchAliases = [...new Set([...(m.searchAliases || []), ...aliases].map((a) => a.trim()).filter((a) => a && !known.has(a.toLowerCase())))].slice(0, 12);
   // คง updatedAt เดิม (ไม่ให้ lastmod ใน sitemap เปลี่ยนทั้งเว็บ)
   await prisma.movie.update({ where: { id: m.id }, data: { searchAliases, aliasesAt: new Date(), updatedAt: m.updatedAt } });
 }

@@ -4,7 +4,7 @@ import slugify from 'slugify';
 import * as tmdb from '../services/tmdb.service.js';
 import { fillCastIds } from '../services/people.service.js';
 import { ensureWatchProviders, hasProviders } from '../services/watchProviders.service.js';
-import { searchMovies } from '../services/search.service.js';
+import { searchMovies, invalidateSearchIndex } from '../services/search.service.js';
 import sharp from 'sharp';
 import path from 'path';
 import fs from 'fs/promises';
@@ -378,6 +378,11 @@ export async function update(req, res, next) {
       const cur = await prisma.movie.findUnique({ where: { id }, select: { overview: true } });
       if (cur && cur.overview !== data.overview) data.overviewAi = false;
     }
+    // ชื่อเรียกอื่นสำหรับค้นหา (เช่น ชื่อไทยที่ Netflix/ช่องทีวีใช้) — รับเป็น array หรือข้อความคั่นด้วย , หรือขึ้นบรรทัดใหม่
+    if (data.searchAliases !== undefined) {
+      const list = Array.isArray(data.searchAliases) ? data.searchAliases : String(data.searchAliases || '').split(/[,\n]/);
+      data.searchAliases = [...new Set(list.map((x) => String(x).trim()).filter(Boolean))].slice(0, 20);
+    }
     const movie = await prisma.movie.update({
       where: { id },
       data: {
@@ -389,6 +394,7 @@ export async function update(req, res, next) {
         genreIds: undefined,
       },
     });
+    if (data.searchAliases || data.title || data.titleTh || data.titleEn) invalidateSearchIndex();
     await prisma.adminLog.create({
       data: { adminId: req.user.id, action: 'UPDATE_MOVIE', targetType: 'Movie', targetId: id },
     });
