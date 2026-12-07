@@ -104,11 +104,13 @@ const pageUrl = `${siteUrl.replace(/\/+$/, '')}${canonicalPath}`;
 const humanReviews = (m.reviews || []).filter((r: any) => !r.user?.isBot).slice(0, 5);
 const people = (names?: string | null) =>
   names ? names.split(',').map((n) => ({ '@type': 'Person', name: n.trim() })) : undefined;
+// ชื่อรองใต้ชื่อเรื่อง: ชื่อต้นฉบับ (เช่น 굿파트너) ถ้าต่างจากชื่อที่แสดง ไม่งั้นชื่ออังกฤษ
+const subTitle = [m.originalTitle, m.titleEn].find((t) => t && t !== (m.titleTh || m.title)) || '';
 const schema: Record<string, any> = {
   '@context': 'https://schema.org',
   '@type': isTv ? 'TVSeries' : 'Movie',
   name: m.titleTh || m.title,
-  alternateName: m.titleEn && m.titleEn !== (m.titleTh || m.title) ? m.titleEn : undefined,
+  alternateName: subTitle || undefined,
   url: pageUrl,
   image: tmdbImg(m.posterUrl, 'w500'),
   description: m.overview || undefined,
@@ -287,7 +289,7 @@ function scrollTo(id: string) { document.getElementById(id)?.scrollIntoView({ be
             {{ isTv ? 'ซีรีส์' : 'ภาพยนตร์' }}<template v-if="year"> · {{ year }}</template>
           </p>
           <h1 class="text-2xl sm:text-3xl md:text-5xl font-bold leading-tight">{{ m.titleTh || m.title }}</h1>
-          <p v-if="m.titleEn && m.titleEn !== (m.titleTh || m.title)" class="text-white/60 text-sm md:text-lg mt-1">{{ m.titleEn }}</p>
+          <p v-if="subTitle" class="text-white/60 text-sm md:text-lg mt-1">{{ subTitle }}</p>
 
           <!-- คะแนน + ข้อมูลสั้น -->
           <div class="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3 md:mt-5">

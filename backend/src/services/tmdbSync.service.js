@@ -158,14 +158,15 @@ export const NUMERIC_SLUG = /^(tv|movie)(-\d{4})?(-tv)?(-\d+)?$/;
 // ไล่เปลี่ยน slug ตัวเลขเป็นชื่อเรื่อง (TMDB มักเพิ่มชื่ออังกฤษทีหลัง) — slug เดิมเก็บใน oldSlugs → redirect 301
 export async function reslugNumeric({ limit = 300 } = {}) {
   const rows = await prisma.$queryRaw`
-    SELECT id, slug, "tmdbId", "mediaType"::text AS "mediaType", "originalTitle", title, "releaseDate", "oldSlugs", "updatedAt"
+    SELECT id, slug, "tmdbId", "mediaType"::text AS "mediaType", "originalTitle", title, "titleEn", "releaseDate", "oldSlugs", "updatedAt"
     FROM "Movie" WHERE "tmdbId" IS NOT NULL AND slug ~ '^(tv|movie)(-[0-9]{4})?(-tv)?(-[0-9]+)?$'
     ORDER BY popularity DESC LIMIT ${limit}`;
   let changed = 0;
   for (const m of rows) {
     try {
       const date = m.releaseDate ? m.releaseDate.toISOString().slice(0, 10) : '';
-      const slug = await buildSlug(m.tmdbId, m.mediaType, m.originalTitle || m.title, date);
+      let slug = await buildSlug(m.tmdbId, m.mediaType, m.originalTitle || m.title, date);
+      if (NUMERIC_SLUG.test(slug) && m.titleEn) slug = await buildSlug(m.tmdbId, m.mediaType, m.titleEn, date);
       if (!slug || slug === m.slug || NUMERIC_SLUG.test(slug)) continue;
       await prisma.movie.update({
         where: { id: m.id },
@@ -199,11 +200,22 @@ async function upsertMovie(details, mediaType = 'movie') {
   const isTv = mediaType === 'tv';
   const name = isTv ? (details.original_name || details.name) : (details.original_title || details.title);
   const date = isTv ? details.first_air_date : details.release_date;
-  const slug = await buildSlug(details.id, mediaType, name, date);
+  const prev = await prisma.movie.findUnique({
+    where: { tmdbId_mediaType: { tmdbId: details.id, mediaType } },
+    select: { slug: true, titleEn: true },
+  });
+  let slug = await buildSlug(details.id, mediaType, name, date);
+  // TMDB ไม่มีชื่อละติน แต่เรามีชื่ออังกฤษ (titleEn.service) หรือ slug อ่านได้อยู่แล้ว → ไม่ถอยกลับเป็น slug ตัวเลข
+  if (NUMERIC_SLUG.test(slug) && prev) {
+    if (!NUMERIC_SLUG.test(prev.slug)) slug = prev.slug;
+    else if (prev.titleEn) slug = await buildSlug(details.id, mediaType, prev.titleEn, date);
+  }
 
   const mapped = isTv ? mapTmdbTv(details, slug) : mapTmdbMovie(details, slug);
   const { tmdbGenreIds, ...data } = mapped;
   data.status = sanitizeMovieStatus(data.status);
+  // ชื่อจาก TMDB ไม่ใช่ไทย/อังกฤษ แต่เราเคยตั้งชื่ออังกฤษไว้แล้ว (titleEn.service) → คงชื่ออังกฤษ ไม่ให้สลับกลับทุกวัน
+  if (data.title && !/[ก-๙A-Za-z]/.test(data.title) && prev?.titleEn) data.title = prev.titleEn;
 
   // หา genre ในตารางเรา (seed ไว้พร้อม tmdbId แล้ว)
   const genres = await prisma.genre.findMany({
@@ -387,6 +399,12 @@ const recentSets = () => {
     { label: 'ซีรีส์ญี่ปุ่นใหม่/ใกล้ออน', params: { with_original_language: 'ja', ...window }, filter: minPop(0) },
     { label: 'ซีรีส์จีนใหม่/ใกล้ออน', params: { with_original_language: 'zh', ...window }, filter: minPop(1.5) },
     { label: 'ซีรีส์ใหม่ที่ดูได้ในไทย', params: { watch_region: 'TH', with_watch_monetization_types: 'flatrate|free|ads', ...window }, filter: minPop(30) },
+    // ซีรีส์ที่มีตอนออนอยู่ช่วงนี้ — รวมซีรีส์เก่าที่ออนซีซั่นใหม่ (เช่น Good Partner ซีซั่น 2) ซึ่งชุดด้านบนไม่เจอ
+    ...['ko', 'th', 'ja', 'zh'].map((lang) => ({
+      label: `ซีรีส์${{ ko: 'เกาหลี', th: 'ไทย', ja: 'ญี่ปุ่น', zh: 'จีน' }[lang]}ที่กำลังออน`,
+      params: { with_original_language: lang, 'air_date.gte': ymd(-30), 'air_date.lte': ymd(60), ...NO_VARIETY },
+      filter: minPop(lang === 'zh' ? 3 : 1),
+    })),
   ];
 };
 

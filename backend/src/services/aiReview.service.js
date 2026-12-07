@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import axios from 'axios';
 import prisma from '../config/prisma.js';
 import { getMovieReviews } from './tmdb.service.js';
@@ -264,13 +265,25 @@ export async function generateReviews({ limit = 10, slug, series = Number(proces
     genres: { include: { genre: true } },
     reviews: { where: { userId: { in: botIds } }, select: { userId: true } },
   };
-  // เรื่องที่ฉายแล้วและยังไม่มีบอทตัวไหนรีวิว เรื่องใหม่ก่อน
-  const queue = (mediaType) => prisma.movie.findMany({
-    where: { mediaType, isPublished: true, status: 'RELEASED', releaseDate: { lte: new Date() }, reviews: { none: { userId: { in: botIds } } } },
-    orderBy: { releaseDate: { sort: 'desc', nulls: 'last' } },
-    take: limit,
-    include,
-  });
+  // เรื่องที่ยังไม่มีบอทตัวไหนรีวิว — เลือกเรื่องที่คนไทยสนใจและมีเสียงวิจารณ์ให้สรุปแล้ว:
+  //   ออกภายใน 1 ปี แต่ออกมาแล้วอย่างน้อย 7 วัน (ซีรีส์ 14 วัน) · มีชื่อไทย หรือดังพอ (TMDB popularity ≥ 5) · ดังก่อน
+  const queue = async (mediaType) => {
+    if (!botIds.length) return [];
+    const now = Date.now();
+    const newest = new Date(now - (mediaType === 'tv' ? 14 : 7) * 864e5);
+    const oldest = new Date(now - 365 * 864e5);
+    const ids = await prisma.$queryRaw`
+      SELECT m.id FROM "Movie" m
+      WHERE m."mediaType"::text = ${mediaType} AND m."isPublished" AND m.status::text = 'RELEASED'
+        AND m."releaseDate" BETWEEN ${oldest} AND ${newest}
+        AND (m.title ~ '[ก-๙]' OR coalesce(m."titleTh", '') ~ '[ก-๙]' OR m.popularity >= 5)
+        AND NOT EXISTS (SELECT 1 FROM "Review" r WHERE r."movieId" = m.id AND r."userId" IN (${Prisma.join(botIds)}))
+      ORDER BY m.popularity DESC, m.id
+      LIMIT ${limit}`;
+    const rows = await prisma.movie.findMany({ where: { id: { in: ids.map((r) => r.id) } }, include });
+    const order = new Map(ids.map((r, i) => [r.id, i]));
+    return rows.sort((a, b) => order.get(a.id) - order.get(b.id));
+  };
 
   let movies;
   if (slug) {

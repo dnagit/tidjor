@@ -102,6 +102,12 @@ const QUICK = [
       />
     </section>
 
+    <!-- หัวข้อหลักของหน้า (H1) — บอก Google ว่าเว็บนี้เกี่ยวกับอะไร -->
+    <div class="max-w-7xl mx-auto px-4 pt-6">
+      <h1 class="text-xl md:text-2xl font-bold leading-snug">ติดจอ รีวิวหนังและซีรีส์ ดูได้ที่ไหน โดยคนไทย</h1>
+      <p class="text-sm text-gray-600 mt-1">หนังเข้าโรง ซีรีส์ออนใหม่ เกาหลี จีน ไทย ฝรั่ง พร้อมคะแนน รีวิว และแพลตฟอร์มที่ดูได้ในไทย อัปเดตทุกวัน</p>
+    </div>
+
     <!-- ทางลัด (ปัดได้บนมือถือ) -->
     <nav class="max-w-7xl mx-auto px-4 pt-5" aria-label="ทางลัด">
       <div class="-mx-4 px-4 flex gap-2 overflow-x-auto scrollbar-none">
