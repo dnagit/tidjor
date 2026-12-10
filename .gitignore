@@ -12,3 +12,7 @@ uploads/
 backend/uploads/
 backend/prisma/migrations/
 backend/adult-titles.json
+
+# Google Search Console service account key
+backend/gsc-key.json
+*-key.json
