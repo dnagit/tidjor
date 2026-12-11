@@ -3,7 +3,9 @@ import { costReport, webResearch, writeJson } from './claude.js';
 
 // ============================================================
 // AI news writer — ข่าวหนัง/ซีรีส์ที่กำลังจะเข้าฉาย/ออน
-//   1) เลือกเรื่อง: ใกล้ฉาย (ไม่เกิน 60 วัน) หรือเพิ่งฉาย (7 วัน) ที่ยังไม่มีข่าว ยอดนิยมก่อน
+//   1) เลือกเรื่อง: ใกล้ฉาย (ไม่เกิน 60 วัน) หรือเพิ่งฉาย (7 วัน) ที่ยังไม่มีข่าว
+//      หนัง: ยอดนิยมก่อน · ซีรีส์: รวมซีซั่นใหม่ของเรื่องเดิม, เอเชีย/มีชื่อไทยก่อน (ตรงกับที่คนไทยค้น)
+//      สัดส่วน: AI_NEWS_DAILY=1 → สลับวัน หนัง/ซีรีส์ · มากกว่า 1 → ซีรีส์ครึ่งหนึ่ง
 //   2) research: ค้นเว็บหาข่าวล่าสุด (วันฉายในไทย แพลตฟอร์ม ตัวอย่าง นักแสดง)
 //   3) write: เรียบเรียงเป็นข่าวภาษาไทย → บันทึก NewsArticle (isAi = true, เผยแพร่ทันที)
 // ============================================================
@@ -23,7 +25,10 @@ function buildDossier(m) {
     `ชื่อเรื่อง: ${m.title}`,
     m.titleEn && m.titleEn !== m.title && `ชื่ออังกฤษ: ${m.titleEn}`,
     m.originalTitle && m.originalTitle !== m.title && m.originalTitle !== m.titleEn && `ชื่อต้นฉบับ: ${m.originalTitle}`,
-    m.releaseDate && `${isTv ? 'วันเริ่มออกอากาศ' : 'วันเข้าฉาย'} (ข้อมูล TMDB อาจเป็นวันฉายต่างประเทศ): ${thDate(m.releaseDate)}`,
+    m.releaseDate && `${isTv ? 'วันเริ่มออกอากาศซีซั่นแรก' : 'วันเข้าฉาย'} (ข้อมูล TMDB อาจเป็นวันฉายต่างประเทศ): ${thDate(m.releaseDate)}`,
+    isTv && m.latestSeason > 1 && m.latestSeasonAt && `ซีซั่นใหม่: ซีซั่น ${m.latestSeason} เริ่มออน ${thDate(m.latestSeasonAt)} (ข่าวนี้เน้นซีซั่นนี้)`,
+    isTv && m.nextEpisodeAt && `ตอนถัดไป${m.nextEpisodeNo ? ` EP${m.nextEpisodeNo}` : ''}: ${thDate(m.nextEpisodeAt)}`,
+    isTv && m.numberOfEpisodes && `จำนวนตอน (ทั้งหมดที่ TMDB มี): ${m.numberOfEpisodes}`,
     m.director && `${isTv ? 'ผู้สร้าง' : 'ผู้กำกับ'}: ${m.director}`,
     m.studio && `${isTv ? 'ช่อง/แพลตฟอร์ม' : 'สตูดิโอ'}: ${m.studio}`,
     m.genres?.length && `แนว: ${m.genres.map((g) => (g.genre || g).nameTh).join(', ')}`,
@@ -143,23 +148,54 @@ export async function generateNewsFor(movie) {
 }
 
 // slug = slug ของหนัง/ซีรีส์ (เขียนข่าวเรื่องนั้นเพิ่มแม้มีข่าวแล้ว)
-export async function generateNews({ limit = 1, slug } = {}) {
+export async function generateNews({ limit = 1, slug, dryRun = false } = {}) {
   const include = { genres: { include: { genre: true } } };
   const now = Date.now();
-  const movies = slug
-    ? await prisma.movie.findMany({ where: { slug }, include })
-    : await prisma.movie.findMany({
+  const win = { gte: new Date(now - 7 * DAY), lte: new Date(now + 60 * DAY) };
+  // หนัง: ยังไม่มีข่าว ยอดนิยมก่อน
+  const pickMovies = (n) => (n > 0 ? prisma.movie.findMany({
+    where: { isPublished: true, mediaType: 'movie', news: { none: {} }, releaseDate: win },
+    orderBy: { popularity: 'desc' },
+    take: n,
+    include,
+  }) : []);
+  // ซีรีส์: เรื่องใหม่ หรือซีซั่นใหม่ (ไม่มีข่าวใน 120 วันล่าสุด) · ไม่เอารายการข่าว/ทอล์ก/เรียลลิตี้
+  // เรียง: มีชื่อไทย / เกาหลี จีน ไทย ญี่ปุ่น ก่อน แล้วค่อยความนิยม
+  const pickSeries = async (n) => {
+    if (n <= 0) return [];
+    const rows = await prisma.movie.findMany({
       where: {
-        isPublished: true,
-        news: { none: {} },
-        releaseDate: { gte: new Date(now - 7 * DAY), lte: new Date(now + 60 * DAY) },
+        isPublished: true, mediaType: 'tv', posterUrl: { not: null },
+        OR: [{ releaseDate: win }, { latestSeasonAt: win }],
+        news: { none: { createdAt: { gte: new Date(now - 120 * DAY) } } },
+        genres: { none: { genre: { slug: { in: ['news', 'talk', 'reality'] } } } },
       },
       orderBy: { popularity: 'desc' },
-      take: limit,
+      take: 200,
       include,
     });
+    const THAI = /[ก-๙]/;
+    const LANG = { ko: 2.5, zh: 2.5, th: 2.5, ja: 1 }; // ละครเกาหลี/จีน/ไทยก่อน อนิเมะรองลงมา
+    const score = (m) => (THAI.test(m.titleTh || m.title) ? 3 : 0) + (LANG[m.originalLanguage] || 0)
+      + Math.log10(1 + (m.popularity || 0));
+    return rows.sort((a, b) => score(b) - score(a)).slice(0, n);
+  };
+  let movies;
+  if (slug) movies = await prisma.movie.findMany({ where: { slug }, include });
+  else {
+    // วันเว้นวัน (limit = 1) หรือครึ่งหนึ่ง (limit > 1) เป็นซีรีส์ — ถ้าฝั่งไหนไม่มีเรื่อง เติมจากอีกฝั่ง
+    const seriesQuota = limit === 1 ? Math.floor(now / DAY) % 2 : Math.floor(limit / 2);
+    const series = await pickSeries(seriesQuota);
+    const films = await pickMovies(limit - series.length);
+    movies = [...series, ...films];
+    if (movies.length < limit) movies.push(...(await pickSeries(limit)).filter((m) => !movies.some((x) => x.id === m.id)).slice(0, limit - movies.length));
+  }
 
   console.log(`[ai-news] ${movies.length} เรื่อง model: ${MODEL}`);
+  if (dryRun) {
+    for (const m of movies) console.log(`  - ${m.mediaType} ${m.titleTh || m.title} (${m.originalLanguage})${m.latestSeason > 1 ? ` ซีซั่น ${m.latestSeason}` : ''}`);
+    return 0;
+  }
   let done = 0;
   for (const movie of movies) {
     try {
