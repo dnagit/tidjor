@@ -30,8 +30,18 @@ export function thaiMonth(key: string) {
   return `${TH_MONTHS[m - 1]} ${y + 543}`;
 }
 
-export function calendarPath(kind: CalendarKind, key: string) {
-  return `/upcoming/${kind}/${key}`;
+// หน้าแยกภาษา: /upcoming/series/2026-12/korean
+export const CALENDAR_LANGS = [
+  { slug: 'korean', code: 'ko' },
+  { slug: 'chinese', code: 'zh' },
+  { slug: 'japanese', code: 'ja' },
+  { slug: 'thai', code: 'th' },
+  { slug: 'western', code: 'en' },
+] as const;
+
+export function calendarPath(kind: CalendarKind, key: string, lang?: string) {
+  const l = lang && CALENDAR_LANGS.find((x) => x.code === lang || x.slug === lang);
+  return `/upcoming/${kind}/${key}${l ? `/${l.slug}` : ''}`;
 }
 
 // เดือนที่ลิงก์จากหน้า /upcoming และอยู่ใน sitemap: ย้อนหลัง 2 เดือน ถึงล่วงหน้า 3 เดือน

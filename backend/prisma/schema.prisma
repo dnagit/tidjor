@@ -145,6 +145,12 @@ model Movie {
   // ซีซั่นล่าสุด (ตั้งแต่ซีซั่น 2) และวันเริ่มออน — ใช้แสดง "ซีซั่นใหม่ใกล้ออน" ของซีรีส์เก่า (releaseDate = วันออนซีซั่นแรก)
   latestSeason   Int?
   latestSeasonAt DateTime?
+  // ตารางออนตอนใหม่ (ซีรีส์ที่กำลังออน) — airSchedule.service อัปเดตทุกวัน
+  airDays       Int[]     @default([]) // วันในสัปดาห์ที่ออนตอนใหม่ 0=อาทิตย์ … 6=เสาร์ (ตามวันที่ประเทศต้นทาง) ว่าง = ไม่ได้ออนอยู่
+  nextEpisodeAt DateTime? @db.Date
+  nextEpisodeNo Int?
+  lastEpisodeAt DateTime? @db.Date
+  scheduleAt    DateTime? // ตรวจตารางล่าสุดเมื่อไหร่
   status           MovieStatus @default(RELEASED)
   originalLanguage String? // th, en, jp, ko
   countries        String[] // ["TH", "US"]

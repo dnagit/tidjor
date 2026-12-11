@@ -12,6 +12,8 @@ const inflight = new Map(); // personId → Promise (หลายคนเปิ
 
 // เกณฑ์ให้ Google เก็บหน้า: มีผลงานในเว็บ 3 เรื่องขึ้นไป หรือมีประวัติภาษาไทย
 const MIN_TITLES = 3;
+const MIN_TITLES_GLOBAL = 10;
+const ASIAN_BIRTH = /thailand|ประเทศไทย|bangkok|กรุงเทพ|korea|seoul|busan|china|beijing|shanghai|taiwan|taipei|hong kong|japan|tokyo|osaka|macau|philippines|vietnam|indonesia|malaysia|singapore/i;
 const THAI = /[\u0E00-\u0E7F]/;
 
 // ข้อมูล cast เก่าเก็บแค่ชื่อ/บทบาท/รูป ไม่มี person id
@@ -140,6 +142,11 @@ export async function getPersonProfile(personId) {
   return {
     ...person,
     credits,
-    indexable: ownTitles >= MIN_TITLES || THAI.test(person.biography || ''),
+    // ให้ Google เก็บเฉพาะคนที่คนไทยน่าจะค้น: มีประวัติภาษาไทย / มีชื่อไทย / เป็นนักแสดงเอเชีย / ผลงานในเว็บเยอะ (ดาราดัง)
+    // (นักแสดงสมทบฝรั่งได้การแสดงผลใน Google เยอะแต่แทบไม่มีคนคลิก — กินโควตาการเก็บหน้าของเว็บ)
+    indexable: THAI.test(person.biography || '')
+      || (person.alsoKnownAs || []).some((n) => THAI.test(n))
+      || (ownTitles >= MIN_TITLES && ASIAN_BIRTH.test(person.placeOfBirth || ''))
+      || ownTitles >= MIN_TITLES_GLOBAL,
   };
 }

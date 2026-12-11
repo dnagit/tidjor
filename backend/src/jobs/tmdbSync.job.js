@@ -2,6 +2,7 @@ import cron from 'node-cron';
 import { reslugNumeric, syncMovies, syncMoviesRecent, syncTvSeries, syncTvDiscover } from '../services/tmdbSync.service.js';
 import { translateOverviews } from '../services/aiOverview.service.js';
 import { englishTitles } from '../services/titleEn.service.js';
+import { syncAirSchedule } from '../services/airSchedule.service.js';
 import { buildSearchAliases } from '../services/searchAliases.service.js';
 import { invalidateSearchIndex } from '../services/search.service.js';
 
@@ -35,6 +36,8 @@ export function startTmdbSyncJob() {
       await syncTvSeries({ list: 'popular', maxPages });
       // ซีรีส์ไทย/เกาหลี/จีน/ญี่ปุ่น/ดูได้ในไทย — ชุดละ 2 หน้า (เรื่องที่มีแล้วข้ามเร็ว)
       await syncTvDiscover({ maxPages: Number(process.env.TMDB_SYNC_TV_DISCOVER_PAGES || 2) });
+      // ตารางออนตอนใหม่ของซีรีส์ที่กำลังออน → หน้า /schedule (ซีรีส์ออนวันนี้)
+      await syncAirSchedule();
       // ชื่อจีน/เกาหลี/ญี่ปุ่น ฯลฯ (ไม่มีชื่อไทย) → ชื่ออังกฤษ (ทางการจาก TMDB ก่อน ไม่มีค่อย AI แปล)
       await englishTitles();
       // URL ตัวเลข (ไม่มีชื่อละตินตอนดึงมา) → เปลี่ยนเป็นชื่อเรื่องจากชื่ออังกฤษ (URL เดิม redirect 301)

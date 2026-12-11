@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // หนังเข้าโรง / ซีรีส์ออนใหม่ — จัดกลุ่มตามเดือน (สร้างจากข้อมูล TMDB อัตโนมัติ)
 import { CALENDAR_OFFSETS, calendarPath, monthKey, thaiMonth } from '~/utils/calendar';
+import { DAYS, WEEK_ORDER, schedulePath } from '~/utils/schedule';
 const config = useRuntimeConfig();
 const DAY = 24 * 60 * 60 * 1000;
 const ymd = (t: number) => new Date(t).toISOString().slice(0, 10);
@@ -71,6 +72,11 @@ useSeoMeta({
       <p class="flex flex-wrap gap-x-4 gap-y-1">
         <span class="text-gray-500">📺 ซีรีส์รายเดือน:</span>
         <NuxtLink v-for="k in calendarMonths" :key="`s${k}`" :to="calendarPath('series', k)" class="text-brand-600 hover:underline">ซีรีส์ใหม่ {{ thaiMonth(k) }}</NuxtLink>
+      </p>
+      <p class="flex flex-wrap gap-x-4 gap-y-1">
+        <span class="text-gray-500">📅 ตารางซีรีส์รายวัน:</span>
+        <NuxtLink to="/schedule" class="text-brand-600 hover:underline">ซีรีส์ออนวันนี้</NuxtLink>
+        <NuxtLink v-for="d in WEEK_ORDER" :key="`d${d}`" :to="schedulePath(d)" class="text-brand-600 hover:underline">ซีรีส์{{ DAYS[d].th }}</NuxtLink>
       </p>
       <p class="flex flex-wrap gap-x-4 gap-y-1">
         <span class="text-gray-500">🎬 หนังรายเดือน:</span>

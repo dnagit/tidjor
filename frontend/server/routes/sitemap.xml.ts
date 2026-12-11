@@ -1,5 +1,6 @@
 import { HIDDEN_GENRES, LANG_NAMES, landingPath } from '../../utils/landing';
-import { CALENDAR_OFFSETS, calendarPath, monthKey } from '../../utils/calendar';
+import { CALENDAR_LANGS, CALENDAR_OFFSETS, calendarPath, monthKey } from '../../utils/calendar';
+import { DAYS } from '../../utils/schedule';
 
 // /sitemap.xml — หน้าหลัก + ข่าว + หน้าหนัง (/movies) และซีรีส์ (/series) ทุกเรื่อง (ดึง slug ทั้งหมดจาก /api/movies/sitemap ครั้งเดียว)
 interface SitemapItem { slug: string; mediaType: 'movie' | 'tv'; updatedAt: string }
@@ -32,6 +33,24 @@ export default defineEventHandler(async (event) => {
       urls.push({ loc: `${site}${calendarPath(kind, monthKey(o))}`, priority: o === 0 ? '0.9' : '0.8' });
     }
   }
+
+  // ตารางซีรีส์รายวัน /schedule (วันนี้) + /schedule/monday …
+  urls.push({ loc: `${site}/schedule`, priority: '0.9' });
+  for (let d = 0; d < 7; d++) urls.push({ loc: `${site}/schedule/${DAYS[d].slug}`, priority: '0.8' });
+  // ปฏิทินแยกภาษา "ซีรีส์เกาหลีใหม่ ธันวาคม 2569" — เฉพาะที่มีอย่างน้อย 3 เรื่อง (หน้าอื่นเป็น noindex)
+  await Promise.all(CALENDAR_OFFSETS.flatMap((o) => (['series', 'movies'] as const).map(async (kind) => {
+    const month = monthKey(o);
+    try {
+      const { items } = await $fetch<{ items: { originalLanguage: string }[] }>(`${api}/api/movies/calendar`, {
+        query: { type: kind === 'series' ? 'tv' : 'movie', month },
+      });
+      for (const l of CALENDAR_LANGS) {
+        if (items.filter((m) => m.originalLanguage === l.code).length >= 3) {
+          urls.push({ loc: `${site}${calendarPath(kind, month, l.code)}`, priority: o === 0 ? '0.8' : '0.7' });
+        }
+      }
+    } catch { /* ข้ามเดือนนั้น */ }
+  })));
 
   try {
     const { items } = await $fetch<{ items: SitemapItem[] }>(`${api}/api/movies/sitemap`);

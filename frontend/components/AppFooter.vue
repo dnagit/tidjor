@@ -20,6 +20,7 @@ const COLUMNS = [
       { to: '/movies?type=movie', label: 'หนัง' },
       { to: '/series', label: 'ซีรีส์' },
       { to: '/upcoming', label: 'เข้าฉายเร็ว ๆ นี้' },
+      { to: '/schedule', label: 'ซีรีส์ออนวันนี้' },
       { to: calendarPath('series', monthKey(0)), label: `ซีรีส์ใหม่${thaiMonth(monthKey(0)).replace(/ \d+$/, '')}` },
       { to: calendarPath('movies', monthKey(0)), label: `หนังเข้าโรง${thaiMonth(monthKey(0)).replace(/ \d+$/, '')}` },
       { to: '/movies?sort=popularity', label: 'ยอดนิยม' },

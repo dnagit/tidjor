@@ -167,6 +167,32 @@ export async function calendar(req, res, next) {
   } catch (err) { next(err); }
 }
 
+// ตารางซีรีส์ที่กำลังออน (airDays จาก airSchedule.service) — หน้า /schedule และ /schedule/[day]
+export async function schedule(req, res, next) {
+  try {
+    const rows = await prisma.movie.findMany({
+      where: {
+        isPublished: true, mediaType: 'tv', posterUrl: { not: null }, airDays: { isEmpty: false },
+        genres: { none: { genre: { slug: { in: SEASON_SKIP_GENRES } } } },
+      },
+      take: 600,
+      orderBy: { popularity: 'desc' },
+      select: {
+        id: true, slug: true, title: true, titleTh: true, posterUrl: true, releaseDate: true,
+        averageRating: true, ratingCount: true, reviewCount: true, mediaType: true, numberOfSeasons: true,
+        latestSeason: true, popularity: true, originalLanguage: true, watchProviders: true,
+        airDays: true, nextEpisodeAt: true, nextEpisodeNo: true, lastEpisodeAt: true,
+      },
+    });
+    const items = rows.map(({ watchProviders, ...m }) => {
+      const stream = Array.isArray(watchProviders?.stream) ? watchProviders.stream : [];
+      return { ...m, providers: [...new Set(stream.map((p) => p?.name).filter(Boolean))].slice(0, 3) };
+    });
+    res.set('Cache-Control', 'public, max-age=1800');
+    res.json({ items });
+  } catch (err) { next(err); }
+}
+
 // ค้นหาแบบพิมพ์ไปแนะนำไป (ช่องค้นหาด้านบน) — ผลน้อย ตอบเร็ว
 export async function suggest(req, res, next) {
   try {
@@ -259,9 +285,19 @@ export async function similar(req, res, next) {
 }
 
 // เงื่อนไข "อยู่ใน sitemap" (หน้าหนัง/ซีรีส์) — ใช้ทั้ง sitemap.xml และรายงานประจำสัปดาห์
+// หน้าที่ Google น่าจะส่งคนมาให้น้อย (ฝรั่ง/ภาษาอื่นนอกเอเชีย เก่ากว่า 2 ปี ไม่มีชื่อไทย ไม่มีรีวิว) → ไม่ใส่ใน sitemap
+// (หน้ายังเปิดได้และ index ได้ตามเดิม แค่ให้ Google ใช้โควตาเก็บหน้าที่คนไทยค้นก่อน)
+const ASIAN_LANGS = ['th', 'ko', 'zh', 'cn', 'ja'];
+const lowValueSql = () => Prisma.sql`(
+  m."reviewCount" = 0
+  AND coalesce(m."titleTh", '') !~ '[ก-๙]' AND m.title !~ '[ก-๙]'
+  AND coalesce(m."originalLanguage", '') NOT IN (${Prisma.join(ASIAN_LANGS)})
+  AND coalesce(m."latestSeasonAt", m."releaseDate", '1900-01-01') < ${recentCutoff()}
+)`;
+
 const sitemapWhereSql = () => Prisma.sql`m."isPublished" = true
   AND (
-    ${basicIndexableSql()}
+    (${basicIndexableSql()} AND NOT ${lowValueSql()})
     OR EXISTS (SELECT 1 FROM "NewsArticle" n WHERE n."movieId" = m.id AND n."isPublished" = true)
     OR EXISTS (SELECT 1 FROM "Clip" c WHERE c."movieId" = m.id AND c."isPublished" = true)
   )`;

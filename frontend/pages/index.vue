@@ -67,6 +67,7 @@ useSeoMeta({
 const thisMonth = monthKey(0);
 const thisMonthName = thaiMonth(thisMonth).replace(/ \d+$/, '');
 const QUICK = [
+  { to: '/schedule', label: 'ซีรีส์ออนวันนี้', icon: 'calendar' },
   { to: calendarPath('series', thisMonth), label: `ซีรีส์ใหม่${thisMonthName}`, icon: 'tv' },
   { to: calendarPath('movies', thisMonth), label: `หนังเข้าโรง${thisMonthName}`, icon: 'film' },
   { to: '/upcoming', label: 'เข้าฉายเร็ว ๆ นี้', icon: 'calendar' },
