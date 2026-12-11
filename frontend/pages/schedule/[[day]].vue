@@ -30,7 +30,7 @@ const countByDay = computed(() => {
 });
 
 // แบ่งตามภาษา — ลำดับตามความนิยมในไทย
-const LANG_ORDER = ['ko', 'zh', 'th', 'ja', 'en'];
+const LANG_ORDER = ['ko', 'th', 'zh', 'ja', 'en'];
 const groups = computed(() => {
   const by: Record<string, any[]> = {};
   for (const m of items.value) {
@@ -44,11 +44,9 @@ const groups = computed(() => {
   }));
 });
 
-const THAI = /[฀-๿]/;
 const name = (m: any) => m.titleTh || m.title;
-const highlights = computed(() => [...items.value]
-  .sort((a, b) => (THAI.test(name(b)) ? 1 : 0) - (THAI.test(name(a)) ? 1 : 0) || (b.popularity || 0) - (a.popularity || 0))
-  .slice(0, 4).map(name));
+// เรื่องเด่น: ลำดับจาก API เรียงตามที่คนไทยดูแล้ว (เกาหลี/ไทยก่อน)
+const highlights = computed(() => items.value.slice(0, 4).map(name));
 
 const thDate = (d: string) => new Date(d).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const daysText = (m: any) => {

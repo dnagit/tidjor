@@ -173,18 +173,28 @@ export async function schedule(req, res, next) {
     const rows = await prisma.movie.findMany({
       where: {
         isPublished: true, mediaType: 'tv', posterUrl: { not: null }, airDays: { isEmpty: false },
-        genres: { none: { genre: { slug: { in: SEASON_SKIP_GENRES } } } },
+        // ไม่เอารายการข่าว/ทอล์ก/เรียลลิตี้ (รวมกีฬา/มวยปล้ำ) และการ์ตูนเด็ก
+        genres: { none: { genre: { slug: { in: [...SEASON_SKIP_GENRES, 'kids'] } } } },
       },
-      take: 600,
+      take: 800,
       orderBy: { popularity: 'desc' },
       select: {
         id: true, slug: true, title: true, titleTh: true, posterUrl: true, releaseDate: true,
         averageRating: true, ratingCount: true, reviewCount: true, mediaType: true, numberOfSeasons: true,
         latestSeason: true, popularity: true, originalLanguage: true, watchProviders: true,
         airDays: true, nextEpisodeAt: true, nextEpisodeNo: true, lastEpisodeAt: true,
+        genres: { select: { genre: { select: { slug: true } } } },
       },
     });
-    const items = rows.map(({ watchProviders, ...m }) => {
+    // เรียงตามที่คนไทยดู: ละครเกาหลี/ไทย → จีน → มีชื่อไทย → ญี่ปุ่น → ฝรั่ง แล้วค่อยความนิยม
+    // ละครยาวรายวันของยุโรป/แอฟริกาใต้ ฯลฯ ที่ไม่มีชื่อไทย → ไม่แสดง
+    const LANG_SCORE = { ko: 4, th: 4, zh: 3, ja: 1.5, en: 0.5 };
+    const score = (m) => (LANG_SCORE[m.originalLanguage] || 0) + (THAI.test(m.titleTh || m.title || '') ? 2 : 0)
+      + (m.reviewCount > 0 ? 1 : 0) + Math.min(Math.log10(1 + (m.popularity || 0)), 3) * 0.5
+      - (m.genres.some((g) => g.genre.slug === 'animation') ? 1 : 0);
+    const kept = rows.filter((m) => LANG_SCORE[m.originalLanguage] !== undefined || THAI.test(m.titleTh || m.title || ''))
+      .sort((a, b) => score(b) - score(a));
+    const items = kept.map(({ watchProviders, genres, ...m }) => {
       const stream = Array.isArray(watchProviders?.stream) ? watchProviders.stream : [];
       return { ...m, providers: [...new Set(stream.map((p) => p?.name).filter(Boolean))].slice(0, 3) };
     });
