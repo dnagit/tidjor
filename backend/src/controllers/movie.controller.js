@@ -128,6 +128,16 @@ export async function calendar(req, res, next) {
     const type = req.query.type === 'tv' ? 'tv' : 'movie';
     const mm = /^(\d{4})-(\d{2})$/.exec(String(req.query.month || ''));
     if (!mm || +mm[2] < 1 || +mm[2] > 12) return res.status(400).json({ error: 'bad_month' });
+    const items = await calendarItems(type, `${mm[1]}-${mm[2]}`);
+    res.set('Cache-Control', 'public, max-age=1800');
+    res.json({ month: `${mm[1]}-${mm[2]}`, type, items });
+  } catch (err) { next(err); }
+}
+
+// หนัง/ซีรีส์ที่ฉาย/ออน (รวมซีซั่นใหม่) ในเดือน YYYY-MM — ใช้ทั้ง API ปฏิทินและระบบสร้างโพสต์
+export async function calendarItems(type, month) {
+  {
+    const mm = /^(\d{4})-(\d{2})$/.exec(month);
     const from = new Date(Date.UTC(+mm[1], +mm[2] - 1, 1));
     const to = new Date(Date.UTC(+mm[1], +mm[2], 1));
     const range = { gte: from, lt: to };
@@ -143,7 +153,7 @@ export async function calendar(req, res, next) {
       take: 400,
       orderBy: { popularity: 'desc' },
       select: {
-        id: true, slug: true, title: true, titleTh: true, posterUrl: true, releaseDate: true,
+        id: true, slug: true, title: true, titleTh: true, titleEn: true, posterUrl: true, releaseDate: true,
         averageRating: true, ratingCount: true, reviewCount: true, mediaType: true, numberOfSeasons: true,
         latestSeason: true, latestSeasonAt: true, popularity: true, originalLanguage: true, watchProviders: true,
         genres: { select: { genre: { select: { name: true, nameTh: true, slug: true } } } },
@@ -162,14 +172,22 @@ export async function calendar(req, res, next) {
       };
     }).filter((m) => m.airSeason <= SEASON_MAX);
     items.sort((a, b) => a.airDate - b.airDate || b.popularity - a.popularity);
-    res.set('Cache-Control', 'public, max-age=1800');
-    res.json({ month: `${mm[1]}-${mm[2]}`, type, items });
-  } catch (err) { next(err); }
+    return items;
+  }
 }
 
 // ตารางซีรีส์ที่กำลังออน (airDays จาก airSchedule.service) — หน้า /schedule และ /schedule/[day]
 export async function schedule(req, res, next) {
   try {
+    const items = await scheduleItems();
+    res.set('Cache-Control', 'public, max-age=1800');
+    res.json({ items });
+  } catch (err) { next(err); }
+}
+
+// ซีรีส์ที่กำลังออน เรียงตามที่คนไทยดู — ใช้ทั้ง API ตารางและระบบสร้างโพสต์
+export async function scheduleItems() {
+  {
     const rows = await prisma.movie.findMany({
       where: {
         isPublished: true, mediaType: 'tv', posterUrl: { not: null }, airDays: { isEmpty: false },
@@ -179,7 +197,7 @@ export async function schedule(req, res, next) {
       take: 800,
       orderBy: { popularity: 'desc' },
       select: {
-        id: true, slug: true, title: true, titleTh: true, posterUrl: true, releaseDate: true,
+        id: true, slug: true, title: true, titleTh: true, titleEn: true, posterUrl: true, releaseDate: true,
         averageRating: true, ratingCount: true, reviewCount: true, mediaType: true, numberOfSeasons: true,
         latestSeason: true, popularity: true, originalLanguage: true, watchProviders: true,
         airDays: true, nextEpisodeAt: true, nextEpisodeNo: true, lastEpisodeAt: true,
@@ -198,9 +216,8 @@ export async function schedule(req, res, next) {
       const stream = Array.isArray(watchProviders?.stream) ? watchProviders.stream : [];
       return { ...m, providers: [...new Set(stream.map((p) => p?.name).filter(Boolean))].slice(0, 3) };
     });
-    res.set('Cache-Control', 'public, max-age=1800');
-    res.json({ items });
-  } catch (err) { next(err); }
+    return items;
+  }
 }
 
 // ค้นหาแบบพิมพ์ไปแนะนำไป (ช่องค้นหาด้านบน) — ผลน้อย ตอบเร็ว
