@@ -16,3 +16,5 @@ backend/adult-titles.json
 # Google Search Console service account key
 backend/gsc-key.json
 *-key.json
+backend/gsc-token.json
+backend/gsc-oauth-client.json

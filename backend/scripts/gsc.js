@@ -7,12 +7,18 @@ import { fileURLToPath } from 'url';
 // ============================================================
 // ดูข้อมูล Google Search Console ผ่าน API (service account, อ่านอย่างเดียว) — ไม่ต้องติดตั้งแพ็กเกจเพิ่ม
 //
+//   node scripts/gsc.js sites                # property ที่เข้าถึงได้
 //   node scripts/gsc.js summary [วัน=28]     # คลิก / การแสดงผล / CTR / อันดับเฉลี่ย รายสัปดาห์
 //   node scripts/gsc.js queries [วัน=28]     # คำค้น 30 อันดับแรก
 //   node scripts/gsc.js pages [วัน=28]       # หน้า 30 อันดับแรก
 //   node scripts/gsc.js sitemaps             # sitemap ที่ส่ง + จำนวน URL / error
 //   node scripts/gsc.js inspect <url>        # สถานะการจัดทำดัชนีของหน้านั้น
 //   node scripts/gsc.js sample [จำนวน=20]    # สุ่มหน้าใน sitemap มาตรวจสถานะดัชนี (ประมาณสัดส่วนที่ติด)
+//
+// การเข้าสู่ระบบ (เลือกอย่างใดอย่างหนึ่ง):
+//   ก) บัญชี Google ของเจ้าของเว็บ (OAuth) — วาง gsc-oauth-client.json (OAuth client แบบ Desktop app) แล้วรัน
+//        node scripts/gsc.js login    → เปิดลิงก์ที่ได้ในเบราว์เซอร์ กดอนุญาต → เก็บ gsc-token.json (ห้าม commit)
+//   ข) service account — วาง gsc-key.json และเพิ่มอีเมล service account เป็นผู้ใช้ใน Search Console
 //
 // env:
 //   GSC_KEY_FILE=./gsc-key.json         # ไฟล์ key ของ service account (ห้าม commit)
@@ -25,9 +31,71 @@ const SITE = process.env.GSC_SITE || 'sc-domain:tid-jor.com';
 const SITE_URL = process.env.SITE_URL || 'https://tid-jor.com';
 const SCOPE = 'https://www.googleapis.com/auth/webmasters.readonly';
 
+const CLIENT_FILE = path.resolve(here, '..', 'gsc-oauth-client.json');
+const TOKEN_FILE = path.resolve(here, '..', 'gsc-token.json');
+const LOGIN_PORT = Number(process.env.GSC_LOGIN_PORT || 53682);
 const b64url = (x) => Buffer.from(x).toString('base64url');
 
+function oauthClient() {
+  if (!fs.existsSync(CLIENT_FILE)) throw new Error(`ไม่พบ ${CLIENT_FILE} (ดาวน์โหลด OAuth client แบบ Desktop app จาก Google Cloud)`);
+  const j = JSON.parse(fs.readFileSync(CLIENT_FILE, 'utf8'));
+  return j.installed || j.web;
+}
+
+// ล็อกอินด้วยบัญชี Google ครั้งเดียว → เก็บ refresh token (อ่านอย่างเดียว)
+async function login() {
+  const c = oauthClient();
+  const redirect = `http://127.0.0.1:${LOGIN_PORT}`;
+  const verifier = crypto.randomBytes(32).toString('base64url');
+  const state = crypto.randomBytes(8).toString('hex');
+  const url = `https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({
+    client_id: c.client_id, redirect_uri: redirect, response_type: 'code', scope: SCOPE,
+    access_type: 'offline', prompt: 'consent', state,
+    code_challenge: crypto.createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256',
+  })}`;
+  console.log(`เปิดลิงก์นี้ในเบราว์เซอร์ที่ล็อกอินบัญชีเจ้าของ Search Console แล้วกดอนุญาต:\n\n${url}\n`);
+  const http = await import('http');
+  const code = await new Promise((resolve, reject) => {
+    const srv = http.createServer((req, res) => {
+      const q = new URL(req.url, redirect).searchParams;
+      if (!q.get('code') && !q.get('error')) { res.end(); return; }
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      res.end(q.get('code') ? '<h2>เชื่อมต่อสำเร็จ ปิดหน้านี้ได้เลย</h2>' : `<h2>ไม่สำเร็จ: ${q.get('error')}</h2>`);
+      srv.close();
+      if (q.get('state') !== state) reject(new Error('state ไม่ตรง'));
+      else if (q.get('error')) reject(new Error(q.get('error')));
+      else resolve(q.get('code'));
+    }).listen(LOGIN_PORT, '127.0.0.1');
+    setTimeout(() => { srv.close(); reject(new Error('หมดเวลา (5 นาที)')); }, 300000).unref();
+  });
+  const res = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ code, client_id: c.client_id, client_secret: c.client_secret || '', redirect_uri: redirect, grant_type: 'authorization_code', code_verifier: verifier }),
+  });
+  const j = await res.json();
+  if (!j.refresh_token) throw new Error(`ขอ token ไม่สำเร็จ: ${j.error_description || j.error || 'ไม่มี refresh_token'}`);
+  fs.writeFileSync(TOKEN_FILE, JSON.stringify({ refresh_token: j.refresh_token }), { mode: 0o600 });
+  console.log(`✅ บันทึก ${TOKEN_FILE} แล้ว — ลอง node scripts/gsc.js sites`);
+}
+
 async function token() {
+  if (fs.existsSync(TOKEN_FILE)) {
+    const c = oauthClient();
+    const { refresh_token } = JSON.parse(fs.readFileSync(TOKEN_FILE, 'utf8'));
+    const res = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ refresh_token, client_id: c.client_id, client_secret: c.client_secret || '', grant_type: 'refresh_token' }),
+    });
+    const j = await res.json();
+    if (!j.access_token) throw new Error(`token หมดอายุหรือถูกยกเลิก (${j.error}) → รัน node scripts/gsc.js login ใหม่`);
+    return j.access_token;
+  }
+  return serviceAccountToken();
+}
+
+async function serviceAccountToken() {
   if (!fs.existsSync(KEY_FILE)) throw new Error(`ไม่พบไฟล์ key: ${KEY_FILE}`);
   const key = JSON.parse(fs.readFileSync(KEY_FILE, 'utf8'));
   const now = Math.floor(Date.now() / 1000);
@@ -89,6 +157,15 @@ async function main() {
   const [, , cmd = 'summary', arg] = process.argv;
   const days = Number(arg) || 28;
   switch (cmd) {
+    case 'login':
+      await login();
+      break;
+    case 'sites': {
+      const j = await api('GET', 'https://www.googleapis.com/webmasters/v3/sites');
+      for (const x of j.siteEntry || []) console.log(`${x.siteUrl}\t${x.permissionLevel}`);
+      if (!j.siteEntry?.length) console.log('(ไม่เห็น property ไหนเลย)');
+      break;
+    }
     case 'summary': {
       const j = await query(Math.max(days, 90), ['date'], 1000);
       const weeks = new Map();
@@ -137,7 +214,7 @@ async function main() {
       break;
     }
     default:
-      console.error('คำสั่ง: summary | queries | pages | sitemaps | inspect <url> | sample [n]');
+      console.error('คำสั่ง: login | sites | summary | queries | pages | sitemaps | inspect <url> | sample [n]');
       process.exitCode = 1;
   }
 }
