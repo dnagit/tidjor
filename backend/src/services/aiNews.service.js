@@ -1,5 +1,5 @@
 import prisma from '../config/prisma.js';
-import { webResearch, writeJson } from './claude.js';
+import { costReport, webResearch, writeJson } from './claude.js';
 
 // ============================================================
 // AI news writer — ข่าวหนัง/ซีรีส์ที่กำลังจะเข้าฉาย/ออน
@@ -175,5 +175,6 @@ export async function generateNews({ limit = 1, slug } = {}) {
     }
   }
   console.log(`[ai-news] เสร็จ ${done}/${movies.length}`);
+  costReport('ai-news');
   return done;
 }

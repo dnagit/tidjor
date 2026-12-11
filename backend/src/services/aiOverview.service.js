@@ -1,6 +1,6 @@
 import prisma from '../config/prisma.js';
 import { tmdbGet } from './tmdbSync.service.js';
-import { writeJson } from './claude.js';
+import { costReport, writeJson } from './claude.js';
 
 // ============================================================
 // เรื่องย่อภาษาไทยแปลด้วย AI — เฉพาะเรื่องที่เพิ่งออก/ใกล้ออน และ TMDB ยังไม่มีเรื่องย่อไทย
@@ -139,5 +139,6 @@ export async function translateOverviews({ limit = Number(process.env.AI_OVERVIE
     log(`${Math.min(i + BATCH, list.length)}/${list.length} — แปลแล้ว ${translated}`);
   }
   log(`✅ แปลเรื่องย่อ ${translated} เรื่อง, ไม่มีต้นฉบับ ${noSource}, ล้มเหลว ${failed}`);
+  costReport('ai-overview');
   return { translated, noSource, failed };
 }

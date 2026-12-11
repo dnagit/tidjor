@@ -1,6 +1,6 @@
 import prisma from '../config/prisma.js';
 import { tmdbGet } from './tmdbSync.service.js';
-import { writeJson } from './claude.js';
+import { costReport, writeJson } from './claude.js';
 
 // ============================================================
 // ชื่อเรื่องที่ไม่ใช่ไทยหรืออังกฤษ (จีน/เกาหลี/ญี่ปุ่น/ฮินดี ฯลฯ) → ใช้ชื่อภาษาอังกฤษแทนบนเว็บ
@@ -101,5 +101,6 @@ export async function englishTitles({ limit = Number(process.env.TITLE_EN_LIMIT 
     }
   }
   log(`✅ เปลี่ยนเป็นชื่ออังกฤษ ${official + ai} เรื่อง (ชื่อทางการ ${official}, AI แปล ${ai})`);
+  costReport('title-en');
   return { official, ai };
 }

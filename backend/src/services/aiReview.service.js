@@ -3,7 +3,7 @@ import axios from 'axios';
 import prisma from '../config/prisma.js';
 import { getMovieReviews } from './tmdb.service.js';
 import { recomputeMovieStats } from './movieStats.service.js';
-import { webResearch, writeJson } from './claude.js';
+import { costReport, webResearch, writeJson } from './claude.js';
 
 // ============================================================
 // AI movie reviewer
@@ -15,7 +15,7 @@ import { webResearch, writeJson } from './claude.js';
 // เขียนรีวิวด้วย Sonnet (คุณภาพภาษา) / ค้นข้อมูลด้วย Haiku (ถูกกว่ามาก)
 const MODEL = process.env.AI_REVIEW_MODEL || 'claude-sonnet-5-5';
 const RESEARCH_MODEL = process.env.AI_REVIEW_RESEARCH_MODEL || 'claude-haiku-5-5';
-const MAX_SEARCHES = Number(process.env.AI_REVIEW_MAX_SEARCHES || 5);
+const MAX_SEARCHES = Number(process.env.AI_REVIEW_MAX_SEARCHES || 3);
 const WEB_SEARCH = process.env.AI_REVIEW_WEB_SEARCH !== 'false';
 
 // บัญชีบอทหลายคน สไตล์การเขียนต่างกัน — ชื่อไม่มีคำว่า AI แต่ทุกคนเป็น isBot (คะแนนนับรวมในคะแนนหนัง)
@@ -194,10 +194,13 @@ const LENGTHS = [
   '2-3 ประโยคสั้น ๆ ไม่เกิน 40 คำ',
 ];
 
-async function write(dossier, notes, style, kind) {
-  const length = LENGTHS[Math.floor(Math.random() * LENGTHS.length)];
+// รีวิวสั้นจิ๋ว (2 แบบแรก) แค่บอกความรู้สึก ไม่ต้องค้นเว็บ — ข้อมูล TMDB/IMDb + รีวิวผู้ใช้ TMDB พอแล้ว
+const TINY = 2;
+
+async function write(dossier, notes, style, kind, length) {
   return writeJson({
     model: MODEL,
+    effort: 'low',
     schema: REVIEW_SCHEMA,
     system: `คุณเขียนรีวิว${kind}สั้นมาก ๆ ลงเว็บ Tidjor แบบคอมเมนต์ที่คนไทยพิมพ์ในโซเชียล
 สไตล์ของคุณ: ${style}
@@ -228,9 +231,10 @@ export async function generateReview(movie, bot) {
   const dossier = buildDossier(movie, tmdbReviews, omdb);
 
   const kind = kindOf(movie);
-  const found = WEB_SEARCH ? await research(dossier, kind) : null;
+  const li = Math.floor(Math.random() * LENGTHS.length);
+  const found = WEB_SEARCH && li >= TINY ? await research(dossier, kind) : null;
   const persona = PERSONAS.find((p) => p.username === bot.username) || PERSONAS[0];
-  const review = await write(dossier, found?.notes, persona.style, kind);
+  const review = await write(dossier, found?.notes, persona.style, kind, LENGTHS[li]);
   if (!review) return null;
 
   const imdbId = movie.imdbId || omdb?.imdbID;
@@ -316,4 +320,5 @@ export async function generateReviews({ limit = 10, slug, series = Number(proces
     }
   }
   console.log(`[ai-review] เสร็จ ${done}/${movies.length}`);
+  costReport('ai-review');
 }

@@ -1,5 +1,5 @@
 import prisma from '../config/prisma.js';
-import { writeJson } from './claude.js';
+import { costReport, writeJson } from './claude.js';
 import { discover, syncOne } from './tmdbSync.service.js';
 import { refreshNow } from './watchProviders.service.js';
 
@@ -169,5 +169,6 @@ export async function generateLists({ limit = 2, topic } = {}) {
     }
   }
   console.log(`[ai-list] เสร็จ ${done} บทความ`);
+  costReport('ai-list');
   return done;
 }
