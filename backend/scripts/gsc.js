@@ -9,6 +9,7 @@ import { fileURLToPath } from 'url';
 //
 //   node scripts/gsc.js sites                # property ที่เข้าถึงได้
 //   node scripts/gsc.js summary [วัน=28]     # คลิก / การแสดงผล / CTR / อันดับเฉลี่ย รายสัปดาห์
+//   node scripts/gsc.js daily [วัน=28]       # รายวัน
 //   node scripts/gsc.js queries [วัน=28]     # คำค้น 30 อันดับแรก
 //   node scripts/gsc.js pages [วัน=28]       # หน้า 30 อันดับแรก
 //   node scripts/gsc.js sitemaps             # sitemap ที่ส่ง + จำนวน URL / error
@@ -66,7 +67,7 @@ async function login() {
       else if (q.get('error')) reject(new Error(q.get('error')));
       else resolve(q.get('code'));
     }).listen(LOGIN_PORT, '127.0.0.1');
-    setTimeout(() => { srv.close(); reject(new Error('หมดเวลา (5 นาที)')); }, 300000).unref();
+    setTimeout(() => { srv.close(); reject(new Error('หมดเวลา (20 นาที)')); }, 1200000).unref();
   });
   const res = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
@@ -182,6 +183,39 @@ async function main() {
       }
       break;
     }
+    case 'drop': {
+      // หน้าที่การแสดงผลหายไปมากที่สุด: ช่วง A (from..mid) เทียบช่วง B (mid..to) + สถานะหน้าปัจจุบัน (HTTP / robots)
+      const [, , , from, mid, to] = process.argv;
+      const get = (a, b) => api('POST', `https://www.googleapis.com/webmasters/v3/sites/${site}/searchAnalytics/query`,
+        { startDate: a, endDate: b, dimensions: ['page'], rowLimit: 5000, dataState: 'all' });
+      const dayDiff = (a, b) => (new Date(b) - new Date(a)) / 864e5 + 1;
+      const midPrev = new Date(new Date(mid) - 864e5).toISOString().slice(0, 10);
+      const [A, B] = await Promise.all([get(from, midPrev), get(mid, to)]);
+      const da = dayDiff(from, midPrev); const db = dayDiff(mid, to);
+      const bMap = new Map((B.rows || []).map((r) => [r.keys[0], r.impressions / db]));
+      const bClick = new Map((B.rows || []).map((r) => [r.keys[0], r.clicks / db]));
+      const rows = (A.rows || []).map((r) => ({ url: r.keys[0], a: r.impressions / da, b: bMap.get(r.keys[0]) || 0, ca: r.clicks / da, cb: bClick.get(r.keys[0]) || 0 }))
+        .sort((x, y) => (process.env.SORT === 'clicks' ? (y.ca - y.cb) - (x.ca - x.cb) : (y.a - y.b) - (x.a - x.b)));
+      const sum = (f) => rows.reduce((t, r) => t + f(r), 0);
+      console.log(`การแสดงผลเฉลี่ย/วัน: ช่วงแรก ${n(sum((r) => r.a))} → ช่วงหลัง ${n([...bMap.values()].reduce((t, v) => t + v, 0))} (หน้าในช่วงแรก ${rows.length}, ช่วงหลัง ${bMap.size})`);
+      const kinds = {};
+      for (const r of rows) { const k = r.url.replace(/^https?:\/\/[^/]+/, '').split('/')[1] || 'home'; kinds[k] = kinds[k] || { a: 0, b: 0, ca: 0, cb: 0 }; kinds[k].a += r.a; kinds[k].b += r.b; kinds[k].ca += r.ca; kinds[k].cb += r.cb; }
+      console.log('แยกตามประเภทหน้า (ต่อวัน):', Object.entries(kinds).sort((x, y) => y[1].a - x[1].a).map(([k, v]) => `${k} แสดงผล ${n(v.a)}→${n(v.b)} คลิก ${v.ca.toFixed(1)}→${v.cb.toFixed(1)}`).join(' · '));
+      console.log('\nแสดงผล/วัน ก่อน→หลัง\tHTTP\trobots\tหน้า');
+      for (const r of rows.filter((x) => !process.env.ONLY || x.url.includes(process.env.ONLY)).slice(0, Number(process.env.TOP || 40))) {
+        const res = await fetch(r.url, { redirect: 'manual' }).catch(() => null);
+        const html = res && res.status === 200 ? await res.text() : '';
+        const robots = (html.match(/<meta name="robots" content="([^"]*)"/) || [])[1] || '-';
+        console.log(`${n(r.a)}→${n(r.b)} (คลิก ${r.ca.toFixed(1)}→${r.cb.toFixed(1)})\t${res?.status || 'ERR'}\t${robots}\t${r.url}`);
+      }
+      break;
+    }
+    case 'daily': {
+      const j = await query(days, ['date'], 1000);
+      console.log('วันที่\tคลิก\tแสดงผล\tอันดับ');
+      for (const r of j.rows || []) console.log(`${r.keys[0]}\t${n(r.clicks)}\t${n(r.impressions)}\t${r.position.toFixed(1)}`);
+      break;
+    }
     case 'queries':
       console.log(`คำค้น ${days} วันล่าสุด`); table((await query(days, ['query'])).rows, 'คำค้น'); break;
     case 'pages':
@@ -214,7 +248,7 @@ async function main() {
       break;
     }
     default:
-      console.error('คำสั่ง: login | sites | summary | queries | pages | sitemaps | inspect <url> | sample [n]');
+      console.error('คำสั่ง: login | sites | summary | daily [วัน] | queries | pages | sitemaps | inspect <url> | sample [n]');
       process.exitCode = 1;
   }
 }
