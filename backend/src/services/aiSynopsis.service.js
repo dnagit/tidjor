@@ -151,7 +151,14 @@ async function candidates(limit, slug) {
     WHERE "isPublished" AND "posterUrl" IS NOT NULL AND "tmdbId" IS NOT NULL AND synopsis IS NULL
       AND ("synopsisAt" IS NULL OR "synopsisAt" < ${retry})
       AND ("reviewCount" > 0 OR "releaseDate" >= ${since} OR "latestSeasonAt" >= ${since})
-    ORDER BY ("reviewCount" > 0) DESC, popularity DESC, id
+    ORDER BY
+      -- กำลังออน (อยู่ในตาราง /schedule) ก่อน แล้วเรื่องที่มีรีวิว
+      (cardinality("airDays") > 0 OR "nextEpisodeAt" >= now() - interval '7 days') DESC,
+      ("reviewCount" > 0) DESC,
+      -- เรื่องที่คนไทยดู: มีชื่อไทย / ซีรีส์เกาหลี ไทย จีน ญี่ปุ่น ก่อนเรื่องดังระดับโลก
+      (coalesce("titleTh", '') ~ '[ก-๙]' OR title ~ '[ก-๙]') DESC,
+      CASE "originalLanguage" WHEN 'ko' THEN 0 WHEN 'th' THEN 0 WHEN 'zh' THEN 1 WHEN 'ja' THEN 2 ELSE 3 END,
+      popularity DESC, id
     LIMIT ${limit}`;
   const rows = await prisma.movie.findMany({ where: { id: { in: ids.map((r) => r.id) } }, select });
   const order = new Map(ids.map((r, i) => [r.id, i]));
