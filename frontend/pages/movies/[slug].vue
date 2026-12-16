@@ -250,6 +250,8 @@ const facts = [
   { label: 'ภาษา', value: m.originalLanguage ? (LANG_TH[m.originalLanguage] || m.originalLanguage.toUpperCase()) : null },
 ].filter((f) => f.value);
 const showFullOverview = ref(false);
+const showFullSynopsis = ref(false);
+const synopsisParas = computed(() => (m.synopsis || '').split(/\n\s*\n/).map((x: string) => x.trim()).filter(Boolean));
 function scrollTo(id: string) { document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
 </script>
 
@@ -344,8 +346,21 @@ function scrollTo(id: string) { document.getElementById(id)?.scrollIntoView({ be
     <!-- ===== เนื้อหา ===== -->
     <div class="max-w-6xl mx-auto px-4 py-6 md:py-10 grid lg:grid-cols-[1fr_320px] gap-6 lg:gap-10">
       <div class="min-w-0 space-y-8">
+        <!-- เรื่องย่อแบบละเอียด (ทุกจอ) — ยาวเกินแสดงบางส่วน กดอ่านต่อ (ข้อความทั้งหมดอยู่ในหน้าเสมอ) -->
+        <section v-if="synopsisParas.length" id="synopsis" class="scroll-mt-28">
+          <h2 class="text-lg md:text-xl font-bold mb-3">เรื่องย่อ{{ isTv ? 'ซีรีส์' : 'หนัง' }} {{ m.titleTh || m.title }}</h2>
+          <div class="relative" :class="!showFullSynopsis && 'max-h-60 overflow-hidden'">
+            <p v-for="(para, i) in synopsisParas" :key="i" class="text-gray-700 leading-relaxed mb-3 last:mb-0">{{ para }}</p>
+            <div v-if="!showFullSynopsis" class="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white to-transparent pointer-events-none" />
+          </div>
+          <button type="button" class="text-sm text-brand-600 mt-1" :aria-expanded="showFullSynopsis" @click="showFullSynopsis = !showFullSynopsis">
+            {{ showFullSynopsis ? 'ย่อ' : 'อ่านเรื่องย่อเต็ม' }}
+          </button>
+          <p v-if="m.synopsisAi" class="text-xs text-gray-500 mt-1.5">✨ เรียบเรียงโดย AI จากข้อมูล TMDB และ Wikipedia ไม่เปิดเผยตอนจบ อาจคลาดเคลื่อน</p>
+        </section>
+
         <!-- เรื่องย่อ (มือถือ) -->
-        <section v-if="m.overview" class="md:hidden">
+        <section v-else-if="m.overview" class="md:hidden">
           <h2 class="text-lg font-bold mb-2">เรื่องย่อ</h2>
           <p class="text-gray-700 leading-relaxed" :class="!showFullOverview && 'line-clamp-4'">{{ m.overview }}</p>
           <button v-if="m.overview.length > 180" type="button" class="text-sm text-brand-600 mt-1" @click="showFullOverview = !showFullOverview">

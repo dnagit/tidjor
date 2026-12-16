@@ -2,6 +2,7 @@ import './loadEnv.js';
 import prisma from '../src/config/prisma.js';
 import { syncMovies, syncTvSeries, syncAllMedia, syncTvDiscover, syncTvRecent, syncMoviesRecent, reslugNumeric } from '../src/services/tmdbSync.service.js';
 import { translateOverviews } from '../src/services/aiOverview.service.js';
+import { writeSynopses } from '../src/services/aiSynopsis.service.js';
 import { englishTitles } from '../src/services/titleEn.service.js';
 import { refreshChanged, refreshStale } from '../src/services/tmdbRefresh.service.js';
 import { buildSearchAliases } from '../src/services/searchAliases.service.js';
@@ -20,6 +21,8 @@ import { syncAirSchedule } from '../src/services/airSchedule.service.js';
 //   node scripts/syncTmdb.js movies-recent 3  # หนังเข้าโรงในไทย + หนังไทย/เกาหลี/ญี่ปุ่น/จีน ที่เพิ่งออกหรือใกล้ฉาย
 //   node scripts/syncTmdb.js recent           # tv-recent + movies-recent (เติมหน้า /upcoming)
 //   node scripts/syncTmdb.js overviews 500     # AI แปลเรื่องย่อไทย ให้เรื่องใกล้ออนที่ยังไม่มี (cron ทำวันละ 150)
+//   node scripts/syncTmdb.js synopsis 100      # AI เรียบเรียงเรื่องย่อละเอียดจาก TMDB+Wikipedia (cron ทำวันละ 40)
+//   node scripts/syncTmdb.js synopsis --slug a,b --dry   # เฉพาะเรื่อง / ทดลองไม่บันทึก
 //   node scripts/syncTmdb.js titles 5000      # ชื่อที่ไม่ใช่ไทย/อังกฤษ → ชื่ออังกฤษ (TMDB ก่อน ไม่มีค่อย AI แปล) (cron ทำวันละ 300)
 //   node scripts/syncTmdb.js reslug           # เปลี่ยน URL ตัวเลข (tv-2026-tv-123) เป็นชื่อเรื่อง เมื่อ TMDB มีชื่อละตินแล้ว (cron ทำทุกวัน)
 //   node scripts/syncTmdb.js refresh 3         # อัปเดตเรื่องที่ TMDB แจ้งว่าเปลี่ยนใน 3 วัน (cron ทำทุกวัน)
@@ -59,6 +62,15 @@ async function main() {
     case 'overviews':
       await translateOverviews({ limit: Number(pagesArg) || 150 });
       break;
+    case 'synopsis': {
+      const i = process.argv.indexOf('--slug');
+      await writeSynopses({
+        limit: Number(pagesArg) || 40,
+        slug: i > 0 ? process.argv[i + 1] : '',
+        dryRun: process.argv.includes('--dry'),
+      });
+      break;
+    }
     case 'titles':
       await englishTitles({ limit: Number(pagesArg) || 300 });
       break;

@@ -87,7 +87,7 @@ async function createMovie() {
 }
 
 // ==== Edit poster / backdrop ====
-const editing = ref<{ id: string; title: string; posterUrl: string; backdropUrl: string; aliases: string | null } | null>(null);
+const editing = ref<{ id: string; title: string; posterUrl: string; backdropUrl: string; aliases: string | null; synopsis: string; synopsis0: string } | null>(null);
 const editUploading = ref<'poster' | 'backdrop' | null>(null);
 const savingEdit = ref(false);
 
@@ -100,9 +100,11 @@ async function openEdit(m: any) {
       posterUrl: full.posterUrl || '',
       backdropUrl: full.backdropUrl || '',
       aliases: (full.searchAliases || []).join(', '),
+      synopsis: full.synopsis || '',
+      synopsis0: full.synopsis || '',
     };
   } catch {
-    editing.value = { id: m.id, title: m.titleTh || m.title, posterUrl: m.posterUrl || '', backdropUrl: '', aliases: null };
+    editing.value = { id: m.id, title: m.titleTh || m.title, posterUrl: m.posterUrl || '', backdropUrl: '', aliases: null, synopsis: '', synopsis0: '' };
   }
 }
 
@@ -129,6 +131,7 @@ async function saveEdit() {
       posterUrl: editing.value.posterUrl || null,
       backdropUrl: editing.value.backdropUrl || null,
       ...(editing.value.aliases !== null && { searchAliases: editing.value.aliases }),
+      ...(editing.value.synopsis !== editing.value.synopsis0 && { synopsis: editing.value.synopsis }),
     });
     editing.value = null;
     await refresh();
@@ -287,6 +290,13 @@ useSeoMeta({ title: 'จัดการหนัง', robots: 'noindex' });
           <label class="block text-sm text-gray-600 mb-1">ชื่อเรียกอื่นสำหรับค้นหา</label>
           <textarea v-model="editing.aliases" rows="2" class="input" placeholder="เช่น คู่หูทนายป่วน, Good Partner" />
           <p class="text-xs text-gray-500 mt-1">คั่นด้วย , — ใช้ใส่ชื่อไทยที่ Netflix/ช่องทีวีใช้ หรือชื่อที่คนเรียกกัน ค้นหาเจอภายในไม่กี่วินาที</p>
+        </div>
+
+        <!-- เรื่องย่อแบบละเอียด -->
+        <div v-if="editing.aliases !== null" class="mb-5">
+          <label class="block text-sm text-gray-600 mb-1">เรื่องย่อแบบละเอียด</label>
+          <textarea v-model="editing.synopsis" rows="8" class="input text-sm" placeholder="เว้นบรรทัดว่างเพื่อแบ่งย่อหน้า" />
+          <p class="text-xs text-gray-500 mt-1">แก้แล้วบันทึก = ป้าย "เรียบเรียงโดย AI" จะหายไป · ลบให้ว่างเพื่อซ่อนส่วนนี้</p>
         </div>
 
         <div class="flex justify-end gap-2 mt-4">

@@ -1,6 +1,7 @@
 import cron from 'node-cron';
 import { reslugNumeric, syncMovies, syncMoviesRecent, syncTvSeries, syncTvDiscover } from '../services/tmdbSync.service.js';
 import { translateOverviews } from '../services/aiOverview.service.js';
+import { writeSynopses } from '../services/aiSynopsis.service.js';
 import { englishTitles } from '../services/titleEn.service.js';
 import { syncAirSchedule } from '../services/airSchedule.service.js';
 import { buildSearchAliases } from '../services/searchAliases.service.js';
@@ -44,6 +45,8 @@ export function startTmdbSyncJob() {
       await reslugNumeric();
       // เรื่องใกล้ออนที่ยังไม่มีเรื่องย่อไทย → AI แปลจากเรื่องย่อต้นฉบับ (มีป้ายบอกบนหน้าเว็บ)
       await translateOverviews();
+      // เรื่องย่อแบบละเอียด (AI เรียบเรียงจาก TMDB + Wikipedia) วันละ AI_SYNOPSIS_LIMIT เรื่อง
+      await writeSynopses();
       // เรื่องใหม่ → ชื่อเรียกอื่นสำหรับค้นหา (ชื่ออังกฤษ/ไทยทางการ + คำอ่านไทย)
       await buildSearchAliases({ limit: 1000 });
       invalidateSearchIndex();

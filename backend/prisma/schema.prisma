@@ -131,6 +131,10 @@ model Movie {
   // TMDB มีเรื่องย่อไทยเมื่อไหร่ refresh เขียนทับและตั้งกลับเป็น false / แอดมินแก้เองก็ตั้งเป็น false
   overviewAi    Boolean   @default(false)
   overviewAiAt  DateTime? // ครั้งล่าสุดที่ลองแปล (ไม่มีเรื่องย่อต้นฉบับ → รอลองใหม่ทีหลัง)
+  // เรื่องย่อแบบละเอียด (หลายย่อหน้า) — AI เรียบเรียงจาก TMDB + Wikipedia (synopsisAi=true) หรือแอดมินเขียนเอง
+  synopsis      String?   @db.Text
+  synopsisAi    Boolean   @default(false)
+  synopsisAt    DateTime? // ครั้งล่าสุดที่ลองเขียน (ข้อมูลไม่พอ → ลองใหม่หลัง 14 วัน)
 
   // Media
   posterUrl   String?

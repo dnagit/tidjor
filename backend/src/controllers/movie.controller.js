@@ -441,6 +441,12 @@ export async function update(req, res, next) {
       const cur = await prisma.movie.findUnique({ where: { id }, select: { overview: true } });
       if (cur && cur.overview !== data.overview) data.overviewAi = false;
     }
+    if (typeof data.synopsis === 'string') {
+      data.synopsis = data.synopsis.trim() || null;
+      data.synopsisAi = false;
+      // แอดมินลบทิ้ง = ไม่ต้องการส่วนนี้ → ไม่ให้ AI เขียนกลับมาเอง (ต้องการให้เขียนใหม่: ใช้คำสั่ง synopsis --slug)
+      data.synopsisAt = data.synopsis ? new Date() : new Date('2100-01-01');
+    }
     // ชื่อเรียกอื่นสำหรับค้นหา (เช่น ชื่อไทยที่ Netflix/ช่องทีวีใช้) — รับเป็น array หรือข้อความคั่นด้วย , หรือขึ้นบรรทัดใหม่
     if (data.searchAliases !== undefined) {
       const list = Array.isArray(data.searchAliases) ? data.searchAliases : String(data.searchAliases || '').split(/[,\n]/);
