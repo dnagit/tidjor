@@ -153,7 +153,7 @@ async function candidates(limit, slug) {
       AND ("reviewCount" > 0 OR "releaseDate" >= ${since} OR "latestSeasonAt" >= ${since})
     ORDER BY
       -- กำลังออน (อยู่ในตาราง /schedule) ก่อน แล้วเรื่องที่มีรีวิว
-      (cardinality("airDays") > 0 OR "nextEpisodeAt" >= now() - interval '7 days') DESC,
+      coalesce(cardinality("airDays") > 0 OR "nextEpisodeAt" >= now() - interval '7 days', false) DESC,
       ("reviewCount" > 0) DESC,
       -- เรื่องที่คนไทยดู: มีชื่อไทย / ซีรีส์เกาหลี ไทย จีน ญี่ปุ่น ก่อนเรื่องดังระดับโลก
       (coalesce("titleTh", '') ~ '[ก-๙]' OR title ~ '[ก-๙]') DESC,
