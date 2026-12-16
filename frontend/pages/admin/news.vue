@@ -9,6 +9,24 @@ const editing = ref<string | null>(null);
 const form = ref({ title: '', excerpt: '', content: '' });
 const message = ref('');
 
+// Facebook: โพสต์ข่าวใหม่อัตโนมัติ + ปุ่มโพสต์เอง
+const { data: fb } = await useAsyncData('admin-fb-status', () => api.get<{ configured: boolean; autopost: boolean }>('/api/social/facebook/status').catch(() => ({ configured: false, autopost: false })));
+const fbBusy = ref<string | null>(null);
+async function postFacebook(n: any) {
+  if (!confirm(`โพสต์ข่าว "${n.title}" ลงเพจ Facebook ตอนนี้?`)) return;
+  fbBusy.value = n.id;
+  try {
+    await api.post(`/api/social/facebook/news/${n.id}`);
+    message.value = `โพสต์ลง Facebook แล้ว: ${n.title}`;
+    await refresh();
+  } catch (err: any) {
+    message.value = `โพสต์ไม่สำเร็จ: ${err?.data?.error || err?.message}`;
+    await refresh();
+  } finally {
+    fbBusy.value = null;
+  }
+}
+
 function startEdit(n: any) {
   editing.value = n.id;
   form.value = { title: n.title, excerpt: n.excerpt, content: n.content };
@@ -83,6 +101,8 @@ useSeoMeta({ title: 'จัดการข่าว', robots: 'noindex' });
                 <span v-if="n.movie"> · {{ n.movie.title }}</span>
                 <span v-if="n.isAi"> · ✨ AI</span>
                 <span v-if="!n.isPublished" class="chip bg-red-50 text-red-700 ml-1">ไม่เผยแพร่</span>
+                <a v-if="n.fbPostId" :href="`https://www.facebook.com/${n.fbPostId}`" target="_blank" rel="noopener" class="chip bg-blue-50 text-blue-700 ml-1">FB ✓</a>
+                <span v-else-if="n.fbError" class="chip bg-amber-50 text-amber-700 ml-1" :title="n.fbError">FB ไม่สำเร็จ</span>
               </p>
               <p class="text-sm text-gray-700 mt-2 line-clamp-2">{{ n.excerpt }}</p>
             </div>
@@ -91,7 +111,10 @@ useSeoMeta({ title: 'จัดการข่าว', robots: 'noindex' });
               <button :class="n.isPublished ? 'text-gray-600' : 'text-green-600'" @click="togglePublish(n)">
                 {{ n.isPublished ? 'ซ่อน' : 'เผยแพร่' }}
               </button>
-              <button class="text-red-600" @click="remove(n)">ลบ</button>
+              <button v-if="fb?.configured && n.isPublished && !n.fbPostId" class="text-blue-600" :disabled="fbBusy === n.id" @click="postFacebook(n)">
+                {{ fbBusy === n.id ? 'กำลังโพสต์...' : 'โพสต์ลง FB' }}
+              </button>
+                            <button class="text-red-600" @click="remove(n)">ลบ</button>
             </div>
           </div>
         </template>

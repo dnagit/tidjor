@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { requireAuth, requireModerator } from '../middleware/auth.middleware.js';
 import { KINDS, PLATFORMS, buildImage, buildPost } from '../services/social.service.js';
+import { fbConfigured, postNews } from '../services/facebook.service.js';
 
 // ระบบสร้างโพสต์ (หน้าแอดมิน /admin/social)
 //   GET /api/social/posts?platform=facebook|line|pantip  — ข้อความทุกหัวข้อ (แอดมิน/ผู้ดูแล)
@@ -30,6 +31,16 @@ r.get('/image/:kind.png', async (req, res, next) => {
     if (req.query.download) res.set('Content-Disposition', `attachment; filename="tidjor-${req.params.kind}.png"`);
     res.send(buf);
   } catch (err) { next(err); }
+});
+
+// โพสต์ข่าวลงเพจ Facebook (แอดมินกดเอง — ใช้กับข่าวเก่าหรือข่าวที่โพสต์อัตโนมัติไม่สำเร็จ)
+r.get('/facebook/status', requireAuth, requireModerator, (req, res) => res.json({ configured: fbConfigured(), autopost: fbConfigured() && process.env.FB_AUTOPOST !== '0' }));
+r.post('/facebook/news/:id', requireAuth, requireModerator, async (req, res) => {
+  try {
+    res.json(await postNews(req.params.id));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
 });
 
 export default r;

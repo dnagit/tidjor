@@ -312,6 +312,12 @@ model NewsArticle {
   sources Json? // แหล่งอ้างอิง: [{ name, url }]
   isAi    Boolean @default(false) // AI เรียบเรียง → หน้าเว็บต้องแสดงป้ายบอก
 
+  // โพสต์ลงเพจ Facebook อัตโนมัติ (facebook.service.js)
+  fbPostId   String? // id โพสต์บนเพจ (มี = โพสต์แล้ว)
+  fbPostedAt DateTime?
+  fbTries    Int     @default(0) // ล้มเหลวครบ 3 ครั้ง → เลิกลองอัตโนมัติ (กดโพสต์เองในแอดมินได้)
+  fbError    String?
+
   isPublished Boolean  @default(true)
   publishedAt DateTime @default(now())
   createdAt   DateTime @default(now())

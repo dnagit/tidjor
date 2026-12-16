@@ -3,6 +3,7 @@ import app from './app.js';
 import { startAiReviewJob } from './jobs/aiReview.job.js';
 import { startTmdbSyncJob } from './jobs/tmdbSync.job.js';
 import { startAiNewsJob } from './jobs/aiNews.job.js';
+import { startFacebookJob } from './jobs/facebook.job.js';
 import { startNotificationJob } from './jobs/notification.job.js';
 import { startAiListJob } from './jobs/aiList.job.js';
 import { startTmdbRefreshJob } from './jobs/tmdbRefresh.job.js';
@@ -16,6 +17,7 @@ app.listen(PORT, () => {
   startTmdbSyncJob();
   startAiReviewJob();
   startAiNewsJob();
+  startFacebookJob();
   startNotificationJob();
   startAiListJob();
   startTmdbRefreshJob();
