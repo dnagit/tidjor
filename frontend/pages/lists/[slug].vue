@@ -53,7 +53,7 @@ useHead({
       <span v-if="l.isAi" class="inline-block text-xs bg-gray-100 rounded-full px-2 py-0.5" title="AI เรียบเรียงคำโปรยจากเรื่องย่อและข้อมูลของแต่ละเรื่อง">✨ AI ช่วยเรียบเรียง</span>
     </div>
 
-    <p v-for="(p, i) in paragraphs" :key="i" class="text-gray-800 leading-relaxed mb-4">{{ p }}</p>
+    <p v-for="(p, i) in paragraphs" :key="i" class="text-gray-800 leading-relaxed mb-4"><template v-for="(x, j) in linkParts(p)" :key="j"><NuxtLink v-if="x.to" :to="x.to" class="text-brand-600 hover:underline">{{ x.t }}</NuxtLink><template v-else>{{ x.t }}</template></template></p>
 
     <ol class="space-y-6 mt-8">
       <li v-for="(it, i) in l.items" :key="it.movie.id" class="card p-4 flex gap-4">

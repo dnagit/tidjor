@@ -37,18 +37,6 @@ if (clips.value?.items?.length) {
 
 
 // เนื้อข่าว: ย่อหน้าคั่นด้วยบรรทัดว่าง, "## " = หัวข้อย่อย (render เป็นข้อความล้วน ไม่ใช้ v-html)
-// [ข้อความ](/path) = ลิงก์ไปหน้าในเว็บเท่านั้น (ลิงก์ภายนอกแสดงเป็นข้อความตามเดิม)
-function linkParts(text: string): { t: string; to?: string }[] {
-  const out: { t: string; to?: string }[] = [];
-  let last = 0;
-  for (const m of text.matchAll(/\[([^\]\n]+)\]\((\/(?!\/)[^\s)]*)\)/g)) {
-    if (m.index! > last) out.push({ t: text.slice(last, m.index) });
-    out.push({ t: m[1], to: m[2] });
-    last = m.index! + m[0].length;
-  }
-  if (last < text.length) out.push({ t: text.slice(last) });
-  return out;
-}
 const blocks = computed(() => a.content.split(/\n{2,}/).map((b: string) => b.trim()).filter(Boolean)
   .map((b: string) => (b.startsWith('## ') ? { h: b.slice(3) } : { parts: linkParts(b) })));
 
