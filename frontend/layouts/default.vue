@@ -8,6 +8,7 @@
     <AppFooter />
     <MobileTabBar />
     <ClipPlayer />
+    <CoinToast />
     <CookieBanner />
   </div>
 </template>

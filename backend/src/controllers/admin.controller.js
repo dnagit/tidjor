@@ -1,5 +1,6 @@
 import prisma from '../config/prisma.js';
 import { recomputeMovieStats } from '../services/movieStats.service.js';
+import { setVoided } from '../services/rewards.service.js';
 import { weeklyRows } from '../services/seoReport.service.js';
 
 // รายงานย้อนหลังรายสัปดาห์ (เรื่องใหม่ / เรื่องย่อ AI / รีวิว / sitemap)
@@ -120,6 +121,7 @@ export async function hideReview(req, res, next) {
     const { hidden = true } = req.body;
     const review = await prisma.review.update({ where: { id }, data: { isHidden: hidden } });
     await recomputeMovieStats(review.movieId); // ซ่อน/เลิกซ่อนแล้วคะแนนหนังต้องเปลี่ยนตาม
+    for (const key of ['rate', 'review']) await setVoided(review.userId, `${key}:${review.movieId}`, !!hidden);
     await prisma.adminLog.create({
       data: {
         adminId: req.user.id, action: hidden ? 'HIDE_REVIEW' : 'CREATE_MOVIE',

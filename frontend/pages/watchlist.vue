@@ -1,6 +1,7 @@
 <script setup lang="ts">
 definePageMeta({ middleware: 'auth' });
 const api = useApi();
+const coins = useCoins();
 // deep: true — แก้สถานะ/คะแนนในรายการแล้วหน้าอัปเดตทันที (ค่าเริ่มต้นเป็น shallow)
 const { data, refresh } = await useAsyncData('watchlist', () => api.get<{ items: any[] }>('/api/watchlist'), { deep: true });
 
@@ -23,6 +24,7 @@ async function markWatched(w: any) {
 async function rate(w: any, n: number) {
   const r = await api.post<any>('/api/reviews', { movieId: w.movie.id, rating: n });
   w.myRating = n;
+  coins.earned(r?.coins);
   if (r?.movieStats) Object.assign(w.movie, r.movieStats); // คะแนนบนการ์ดอัปเดตทันที
   asking.value = null;
   track('rate', { ...mediaParams(w.movie), rating: n, from: 'watchlist' });

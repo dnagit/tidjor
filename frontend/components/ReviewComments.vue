@@ -14,6 +14,7 @@ const content = ref('');
 const replyTo = ref<any>(null); // คอมเมนต์หลักที่กำลังตอบ
 const replyTarget = ref<any>(null); // คอมเมนต์ที่กด "ตอบกลับ" (อาจเป็นคำตอบ)
 const reply = ref('');
+const { earned } = useCoins();
 const sending = ref(false);
 const error = ref('');
 
@@ -34,6 +35,7 @@ async function send(text: string, parentId?: string) {
   try {
     const c = await api.post<any>('/api/comments', { reviewId: props.reviewId, content: text, parentId });
     emit('count', c.commentCount);
+    earned(c.coins);
     track('comment', { content_type: 'review', item_id: props.reviewId, reply: !!parentId });
     return c;
   } catch (e: any) {

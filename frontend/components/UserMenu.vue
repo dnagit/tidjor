@@ -9,8 +9,10 @@ const open = ref(false);
 
 const profile = computed(() => `/u/${auth.user?.username}`);
 const initial = computed(() => auth.user?.displayName?.[0]?.toUpperCase());
+const { me } = useCoins();
 const links = computed(() => [
   { to: '/watchlist', label: 'Watchlist', icon: 'bookmark' },
+  ...(me.value?.enabled ? [{ to: '/rewards', label: `เหรียญของฉัน (${((me.value.balance || 0) + (me.value.pending || 0)).toLocaleString()})`, icon: 'coin' }] : []),
   { to: '/account', label: 'ตั้งค่าบัญชี', icon: 'settings' },
   ...(auth.isModerator ? [{ to: '/admin', label: 'ระบบหลังบ้าน', icon: 'layers' }] : []),
 ]);

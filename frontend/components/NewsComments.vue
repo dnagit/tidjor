@@ -6,6 +6,7 @@ const api = useApi();
 const route = useRoute();
 const items = ref<any[]>([]);
 const content = ref('');
+const { earned } = useCoins();
 const sending = ref(false);
 const error = ref('');
 
@@ -20,8 +21,9 @@ async function send() {
   sending.value = true;
   error.value = '';
   try {
-    const c = await api.post(`/api/news/${props.newsId}/comments`, { content: content.value });
+    const c = await api.post<any>(`/api/news/${props.newsId}/comments`, { content: content.value });
     items.value.push(c);
+    earned(c.coins);
     content.value = '';
     track('comment', { content_type: 'news', item_id: props.newsId });
   } catch (e: any) {

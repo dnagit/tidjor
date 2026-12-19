@@ -195,12 +195,14 @@ function openForm() {
   nextTick(() => scrollTo('review-form'));
 }
 
+const { earned } = useCoins();
 async function submitReview() {
   if (!(await auth.ensure())) {
     return navigateTo(`/auth/login?next=${encodeURIComponent(route.fullPath)}`);
   }
   try {
-    await api.post('/api/reviews', { movieId: m.id, ...form.value });
+    const r = await api.post<any>('/api/reviews', { movieId: m.id, ...form.value });
+    earned(r?.coins, true); // หน้าจะรีโหลดด้านล่าง
     track('submit_review', { ...mediaParams(m), rating: form.value.rating, has_spoiler: form.value.hasSpoiler });
     showForm.value = false;
     await refreshNuxtData();

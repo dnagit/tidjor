@@ -16,6 +16,7 @@ import watchlistRoutes from './routes/watchlist.routes.js';
 import userRoutes from './routes/user.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 import socialRoutes from './routes/social.routes.js';
+import rewardsRoutes from './routes/rewards.routes.js';
 import genreRoutes from './routes/genre.routes.js';
 import peopleRoutes from './routes/people.routes.js';
 import newsRoutes from './routes/news.routes.js';
@@ -50,7 +51,8 @@ app.use('/api', rateLimit({
   max: 300,
   standardHeaders: true,
   keyGenerator: (req) => req.headers['cf-connecting-ip'] || req.ip,
-  skip: (req) => ['GET', 'HEAD', 'OPTIONS'].includes(req.method),
+  // สัญญาณอ่านของระบบเหรียญมีโควตาแยกต่อผู้ใช้ (rewards.routes.js)
+  skip: (req) => ['GET', 'HEAD', 'OPTIONS'].includes(req.method) || req.path.startsWith('/rewards/read/'),
   validate: { xForwardedForHeader: false },
 }));
 
@@ -90,6 +92,7 @@ app.use('/api/lists', listRoutes);
 app.use('/api/clips', clipRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/social', socialRoutes);
+app.use('/api/rewards', rewardsRoutes);
 
 // ===== Error handlers =====
 app.use(notFound);

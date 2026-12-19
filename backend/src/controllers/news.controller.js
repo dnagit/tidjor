@@ -1,4 +1,5 @@
 import prisma from '../config/prisma.js';
+import { awardComment, setVoided } from '../services/rewards.service.js';
 import { generateNews } from '../services/aiNews.service.js';
 
 const movieSelect = { select: { id: true, slug: true, title: true, mediaType: true, posterUrl: true, releaseDate: true } };
@@ -150,7 +151,7 @@ export async function addComment(req, res, next) {
       data: { newsId: news.id, userId: req.user.id, content },
       include: { user: commentUser },
     });
-    res.status(201).json(comment);
+    res.status(201).json({ ...comment, coins: await awardComment(req, 'news', news.id, content) });
   } catch (err) { next(err); }
 }
 
@@ -160,6 +161,7 @@ export async function removeComment(req, res, next) {
     if (!c) return res.status(404).json({ error: 'not_found' });
     if (c.userId !== req.user.id && req.user.role === 'USER') return res.status(403).json({ error: 'forbidden' });
     await prisma.newsComment.delete({ where: { id: c.id } });
+    if (!await prisma.newsComment.count({ where: { newsId: c.newsId, userId: c.userId } })) await setVoided(c.userId, `comment:news:${c.newsId}`);
     res.status(204).end();
   } catch (err) { next(err); }
 }

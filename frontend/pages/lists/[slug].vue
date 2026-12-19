@@ -55,7 +55,7 @@ useHead({
 
     <p v-for="(p, i) in paragraphs" :key="i" class="text-gray-800 leading-relaxed mb-4"><template v-for="(x, j) in linkParts(p)" :key="j"><NuxtLink v-if="x.to" :to="x.to" class="text-brand-600 hover:underline">{{ x.t }}</NuxtLink><template v-else>{{ x.t }}</template></template></p>
 
-    <ol class="space-y-6 mt-8">
+    <ol id="read-body" class="space-y-6 mt-8">
       <li v-for="(it, i) in l.items" :key="it.movie.id" class="card p-4 flex gap-4">
         <NuxtLink :to="mediaPath(it.movie)" class="shrink-0">
           <img v-if="it.movie.posterUrl" :src="tmdbImg(it.movie.posterUrl, 'w185')" width="96" height="144" loading="lazy" :alt="it.movie.titleTh || it.movie.title" class="w-24 h-36 object-cover rounded" />
@@ -77,6 +77,8 @@ useHead({
         </div>
       </li>
     </ol>
+
+    <ClientOnly><ReadReward :key="l.id" kind="list" :id="l.id" target="#read-body" /></ClientOnly>
 
     <ShareButtons class="mt-8" :title="l.title" :path="`/lists/${l.slug}`" content-type="list" :item-id="l.slug" />
 

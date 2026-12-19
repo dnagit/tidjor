@@ -55,6 +55,9 @@ model User {
   moviesAdded   Movie[]        @relation("MovieAddedBy")
   notifications Notification[]
   newsComments  NewsComment[]
+  coinTxs       CoinTx[]
+  readSession   ReadSession?
+  redemptions   Redemption[]
 
   @@index([email])
   @@index([username])
@@ -532,4 +535,79 @@ model SeoSnapshot {
   news          Int // ข่าวที่เผยแพร่
   lists         Int // ลิสต์แนะนำที่เผยแพร่
   createdAt     DateTime @default(now())
+}
+
+// ============================================
+// เหรียญติดจอ — สะสมจากการอ่าน/ให้คะแนน/คอมเมนต์ แลกของรางวัล (rewards.service.js)
+// ============================================
+
+// สมุดบัญชีเหรียญ: ยอดคงเหลือ = ผลรวมของแถวที่ไม่ถูกยกเลิก (ไม่เก็บยอดแยก กันยอดเพี้ยน)
+model CoinTx {
+  id          String    @id @default(cuid())
+  userId      String
+  type        String // READ | RATE | REVIEW | COMMENT | REDEEM | REFUND | ADJUST
+  amount      Int // + ได้รับ / - ใช้
+  refKey      String // กันได้ซ้ำ เช่น "read:news:<id>", "rate:<movieId>"
+  note        String?
+  ipHash      String? // แฮช IP (ไม่เก็บ IP จริง) ใช้หาหลายบัญชีจากที่เดียวกัน
+  availableAt DateTime  @default(now()) // ใช้แลกได้ตั้งแต่เมื่อไหร่ (พักไว้ตรวจก่อน)
+  voidedAt    DateTime? // ยกเลิกแล้ว (ลบ/ซ่อนคอมเมนต์หรือรีวิว, ทุจริต)
+  createdAt   DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, refKey])
+  @@index([userId, createdAt])
+  @@index([ipHash, createdAt])
+}
+
+// บทความที่กำลังอ่านอยู่ — คนละ 1 บทความเท่านั้น (เปิดหลายแท็บพร้อมกันไม่ได้เหรียญเพิ่ม) เวลานับโดย server
+model ReadSession {
+  userId     String   @id
+  kind       String // news | list
+  itemId     String
+  needSec    Int
+  activeSec  Int      @default(0)
+  depth      Int      @default(0) // เลื่อนอ่านถึงกี่ %
+  startedAt  DateTime @default(now())
+  lastBeatAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Reward {
+  id           String   @id @default(cuid())
+  title        String
+  description  String?  @db.Text
+  imageUrl     String?
+  cost         Int
+  stock        Int      @default(0)
+  perUser      Int      @default(1) // แลกได้กี่ครั้งต่อคน
+  needsAddress Boolean  @default(false) // ต้องส่งของทางไปรษณีย์
+  isActive     Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  redemptions Redemption[]
+}
+
+model Redemption {
+  id          String    @id @default(cuid())
+  userId      String
+  rewardId    String
+  rewardTitle String // ชื่อ/ราคา ณ เวลาที่แลก
+  cost        Int
+  status      String    @default("PENDING") // PENDING | SENT | REJECTED
+  contact     Json? // { name, phone, address } — ลบทิ้งอัตโนมัติ 90 วันหลังปิดรายการ
+  phoneHash   String? // ใช้หาหลายบัญชีที่ใช้เบอร์เดียวกัน
+  message     String?   @db.Text // ข้อความถึงผู้ใช้ เช่น รหัสบัตร เลขพัสดุ เหตุผลที่ไม่อนุมัติ
+  createdAt   DateTime  @default(now())
+  handledAt   DateTime?
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reward Reward @relation(fields: [rewardId], references: [id])
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+  @@index([phoneHash])
 }

@@ -27,6 +27,9 @@ export default defineEventHandler(async (event) => {
     { loc: `${site}/advertise`, priority: '0.3' },
     { loc: `${site}/privacy`, priority: '0.2' },
   ];
+  // หน้าเหรียญติดจอ: ใส่เมื่อเปิดให้ทุกคนใช้แล้วเท่านั้น (ก่อนเปิดเป็น noindex)
+  const rewards = await $fetch<{ public: boolean }>(`${api}/api/rewards`).catch(() => null);
+  if (rewards?.public) urls.push({ loc: `${site}/rewards`, priority: '0.5' });
   // ปฏิทินรายเดือน "ซีรีส์ใหม่ ธันวาคม 2569" / "หนังเข้าโรง ธันวาคม 2569"
   for (const o of CALENDAR_OFFSETS) {
     for (const kind of ['series', 'movies'] as const) {

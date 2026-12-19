@@ -6,6 +6,7 @@ const auth = useAuthStore();
 const api = useApi();
 const route = useRoute();
 const rating = ref(props.myRating || 0);
+const { earned } = useCoins();
 const saving = ref(false);
 const saved = ref(false);
 const showInvite = ref(false);
@@ -33,6 +34,7 @@ async function rate(n: number) {
     saved.value = true;
     track('rate', { ...mediaParams(props.movie), rating: n });
     emit('rated', n, r?.movieStats);
+    earned(r?.coins);
   } finally { saving.value = false; }
 }
 </script>

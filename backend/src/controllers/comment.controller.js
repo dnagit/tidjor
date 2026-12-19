@@ -1,4 +1,5 @@
 import prisma from '../config/prisma.js';
+import { awardComment, setVoided } from '../services/rewards.service.js';
 
 const MAX = 1000;
 const author = { select: { id: true, username: true, displayName: true, avatarUrl: true, isBot: true } };
@@ -84,7 +85,8 @@ export async function create(req, res, next) {
         skipDuplicates: true,
       }).catch((err) => console.warn(`[comment] แจ้งเตือนไม่สำเร็จ: ${err.message}`));
     }
-    res.status(201).json({ ...comment, replies: [], commentCount });
+    const coins = await awardComment(req, 'review', reviewId, content, review.userId === req.user.id);
+    res.status(201).json({ ...comment, replies: [], commentCount, coins });
   } catch (err) { next(err); }
 }
 
@@ -105,6 +107,8 @@ export async function remove(req, res, next) {
       if (c.parentId) await prisma.comment.deleteMany({ where: { id: c.parentId, content: '', replies: { none: {} } } });
     }
     await prisma.notification.deleteMany({ where: { key: `comment:${id}` } });
+    // ไม่เหลือคอมเมนต์ในรีวิวนี้แล้ว → ยกเลิกเหรียญ
+    if (!await prisma.comment.count({ where: { reviewId: c.reviewId, userId: c.userId, content: { not: '' } } })) await setVoided(c.userId, `comment:review:${c.reviewId}`);
     res.json({ ok: true, commentCount: await recount(c.reviewId) });
   } catch (err) { next(err); }
 }

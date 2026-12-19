@@ -1,5 +1,6 @@
 import prisma from '../config/prisma.js';
 import { recomputeMovieStats } from '../services/movieStats.service.js';
+import { RULES, award, meaningful, setVoided } from '../services/rewards.service.js';
 
 export async function listForMovie(req, res, next) {
   try {
@@ -39,6 +40,7 @@ export async function create(req, res, next) {
     // ให้คะแนนซ้ำโดยไม่ส่งข้อความมา → คงข้อความรีวิวเดิมไว้
     const content = typeof req.body.content === 'string' ? req.body.content.trim() : undefined;
 
+    const before = await prisma.review.findUnique({ where: { userId_movieId: { userId: req.user.id, movieId } }, select: { content: true } });
     const review = await prisma.review.upsert({
       where: { userId_movieId: { userId: req.user.id, movieId } },
       create: { userId: req.user.id, movieId, rating, title, content: content ?? '', hasSpoiler: !!hasSpoiler },
@@ -55,9 +57,19 @@ export async function create(req, res, next) {
     // ส่งคะแนนรวมใหม่กลับไปด้วย — หน้าเว็บอัปเดตตัวเลขได้ทันทีไม่ต้องรีเฟรช
     const stats = await prisma.movie.findUnique({
       where: { id: movieId },
-      select: { averageRating: true, ratingCount: true, reviewCount: true },
+      select: { averageRating: true, ratingCount: true, reviewCount: true, releaseDate: true, isPublished: true },
     });
-    res.status(201).json({ ...review, movieStats: stats });
+    const { releaseDate, isPublished, ...movieStats } = stats;
+
+    // เหรียญ: เฉพาะเรื่องที่ฉายแล้ว · ให้คะแนนเท่าไหร่ก็ได้เหรียญเท่ากัน · ลบข้อความรีวิวทิ้ง = ยกเลิกเหรียญรีวิว
+    let coins = 0;
+    if (isPublished && releaseDate && releaseDate <= new Date()) {
+      if (!before) coins += await award(req, 'RATE', `rate:${movieId}`);
+      const good = (t) => meaningful(t, RULES.reviewMin);
+      if (good(review.content) && !good(before?.content)) coins += await award(req, 'REVIEW', `review:${movieId}`);
+      else if (!good(review.content) && good(before?.content)) await setVoided(req.user.id, `review:${movieId}`);
+    }
+    res.status(201).json({ ...review, movieStats, coins });
   } catch (err) { next(err); }
 }
 
@@ -71,6 +83,8 @@ export async function remove(req, res, next) {
     }
     await prisma.review.delete({ where: { id } });
     await recomputeMovieStats(review.movieId);
+    await setVoided(review.userId, `rate:${review.movieId}`);
+    await setVoided(review.userId, `review:${review.movieId}`);
     res.json({ ok: true });
   } catch (err) { next(err); }
 }

@@ -110,12 +110,14 @@ useHead({
         class="w-full rounded-xl mb-6 aspect-video object-cover bg-gray-100"
       />
 
-      <div class="text-gray-800 leading-relaxed text-[1.05rem]">
+      <div id="read-body" class="text-gray-800 leading-relaxed text-[1.05rem]">
         <template v-for="(b, i) in blocks" :key="i">
           <h2 v-if="b.h" class="text-xl font-bold mt-8 mb-3">{{ b.h }}</h2>
           <p v-else class="mb-4 whitespace-pre-line"><template v-for="(x, j) in b.parts" :key="j"><NuxtLink v-if="x.to" :to="x.to" class="text-brand-600 hover:underline">{{ x.t }}</NuxtLink><template v-else>{{ x.t }}</template></template></p>
         </template>
       </div>
+
+      <ClientOnly><ReadReward :key="a.id" kind="news" :id="a.id" target="#read-body" /></ClientOnly>
 
       <ShareButtons class="mt-6" :title="a.title" :path="`/news/${a.slug}`" content-type="news" :item-id="a.slug" />
 

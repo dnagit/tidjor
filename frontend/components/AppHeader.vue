@@ -7,6 +7,7 @@ const route = useRoute();
 const mobileOpen = ref(false);
 const searchOpen = ref(false); // ช่องค้นหาเต็มแถบ (จอกลาง md–xl ที่แสดงเป็นไอคอน)
 
+const { me: coins } = useCoins();
 const logout = useLogout();
 async function doLogout() {
   mobileOpen.value = false;
@@ -150,6 +151,9 @@ watch(() => route.fullPath, () => { mobileOpen.value = false; searchOpen.value =
               </NuxtLink>
               <NuxtLink to="/watchlist" class="block py-3.5 border-t border-gray-100 text-gray-800" @click="mobileOpen = false">
                 ⭐ Watchlist
+              </NuxtLink>
+              <NuxtLink v-if="coins?.enabled" to="/rewards" class="block py-3.5 border-t border-gray-100 text-gray-800" @click="mobileOpen = false">
+                🪙 เหรียญของฉัน ({{ ((coins.balance || 0) + (coins.pending || 0)).toLocaleString() }})
               </NuxtLink>
               <NuxtLink to="/account" class="block py-3.5 border-t border-gray-100 text-gray-800" @click="mobileOpen = false">
                 ⚙️ ตั้งค่าบัญชี
