@@ -44,6 +44,15 @@ r.patch('/posts/:id', wrap(async (req) => {
   if (req.body.skip === false) data.status = 'READY';
   const row = await prisma.tiktokPost.findUnique({ where: { id: req.params.id } });
   if (!row) throw new Error('ไม่พบคลิป');
+  // คลิปที่เคยโพสต์ลง TikTok เองไปแล้ว → ทำเครื่องหมาย ระบบจะไม่ส่งซ้ำ
+  if (req.body.alreadyPosted === true) {
+    if (['UPLOADING', 'SENT', 'POSTED'].includes(row.status)) throw new Error('คลิปนี้ส่งไปแล้ว');
+    return view(await prisma.tiktokPost.update({ where: { id: row.id }, data: { ...data, status: 'POSTED', tiktokState: 'MANUAL', error: null } }));
+  }
+  if (req.body.alreadyPosted === false) {
+    if (row.tiktokState !== 'MANUAL') throw new Error('คลิปนี้ระบบส่งเอง ยกเลิกไม่ได้');
+    return view(await prisma.tiktokPost.update({ where: { id: row.id }, data: { ...data, status: (data.caption ?? row.caption) ? 'READY' : 'NEW', tiktokState: null } }));
+  }
   if (['UPLOADING', 'SENT', 'POSTED'].includes(row.status) && data.status) throw new Error('คลิปนี้ส่งไปแล้ว');
   if (data.status === 'READY' && !(data.caption ?? row.caption)) data.status = 'NEW';
   if (row.status === 'NEW' && data.caption) data.status ||= 'READY';

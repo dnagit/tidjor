@@ -214,12 +214,13 @@ const SYSTEM = `คุณเป็นแอดมิน TikTok ของ "ติ
 - ห้ามแต่งข้อเท็จจริงที่ไม่มีในข้อมูล (วันฉาย นักแสดง รางวัล รายได้ ฯลฯ) ห้ามสปอยถ้าคำอธิบายบอกว่าไม่สปอย
 - ห้ามอ้างว่าคุณดูหนังเอง เขียนในนามเพจ ไม่ใช่บุคคล ห้ามคำโฆษณาเกินจริงหรือ clickbait หลอก
 
-แฮชแท็ก: 4–7 อัน ไม่ต้องใส่ # นำหน้า ไม่มีช่องว่างในแท็ก
+แฮชแท็ก: ไม่เกิน 5 อัน (TikTok จำกัด 5) ไม่ต้องใส่ # นำหน้า ไม่มีช่องว่างในแท็ก เรียงจากสำคัญที่สุด
 - ต้องมี "ติดจอ" 1 อัน
 - ชื่อเรื่อง (ไทยหรืออังกฤษที่คนค้นจริง) 1–2 อัน ถ้ารู้ชื่อเรื่อง
 - หมวดที่คนค้นบน TikTok เช่น รีวิวหนัง หนังน่าดู ซีรีส์เกาหลี ซีรีส์จีน หนังใหม่ เลือกให้ตรงกับคลิป
-- แท็กกว้างอย่าง fyp ได้ไม่เกิน 1 อัน`;
+- ไม่ต้องใช้แท็กกว้างอย่าง fyp foryou viral (เปลืองโควตา 5 อัน)`;
 
+export const MAX_TAGS = 5; // TikTok ให้ใส่แฮชแท็กได้ไม่เกิน 5 อัน
 const SCHEMA = {
   type: 'object',
   properties: {
@@ -243,7 +244,7 @@ async function findMovie(hint) {
 
 export const cleanTags = (tags) => [...new Set((tags || [])
   .map((t) => String(t).replace(/^#+/, '').replace(/[\s#,]+/g, '').slice(0, 40))
-  .filter(Boolean))].slice(0, 10);
+  .filter(Boolean))].slice(0, MAX_TAGS);
 
 export async function writeCaption(id) {
   const row = await prisma.tiktokPost.findUnique({ where: { id } });
@@ -263,8 +264,8 @@ export async function writeCaption(id) {
     prompt: `คำอธิบายคลิป (จากชื่อไฟล์และโน้ตของทีม):\n${row.hint || row.fileName}\n\nข้อมูลเรื่อง:\n${info}`,
   });
   if (!out?.caption) throw new TiktokError('AI เขียนแคปชันไม่สำเร็จ ลองกดเขียนใหม่');
-  const hashtags = cleanTags(out.hashtags);
-  if (!hashtags.includes('ติดจอ')) hashtags.unshift('ติดจอ');
+  const raw = cleanTags(out.hashtags);
+  const hashtags = raw.includes('ติดจอ') ? raw : ['ติดจอ', ...raw].slice(0, MAX_TAGS);
   return prisma.tiktokPost.update({
     where: { id },
     data: { caption: out.caption.trim().slice(0, 1500), hashtags, movieId: movie?.id || null, status: row.status === 'NEW' ? 'READY' : row.status, error: row.status === 'NEW' ? null : row.error },

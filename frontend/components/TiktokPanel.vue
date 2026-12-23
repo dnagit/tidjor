@@ -23,10 +23,21 @@ const notice = ref(RESULT[String(route.query.tiktok || '')] || '');
 
 const { data: st, refresh: refreshStatus } = await useAsyncData('tiktok-status', () => api.get<any>('/api/tiktok/status'));
 const { data: list, refresh: refreshList, pending } = await useAsyncData('tiktok-posts', () => api.get<any[]>('/api/tiktok/posts'));
-const posts = computed(() => list.value || []);
+const all = computed(() => list.value || []);
+const MAX_TAGS = 5; // TikTok ให้ใส่แฮชแท็กได้ไม่เกิน 5 อัน
+const FILTERS = [
+  { key: 'todo', label: 'ยังไม่ได้โพสต์', test: (p: any) => ['NEW', 'READY', 'UPLOADING', 'FAILED'].includes(p.status) },
+  { key: 'done', label: 'มีใน TikTok แล้ว', test: (p: any) => ['SENT', 'POSTED'].includes(p.status) },
+  { key: 'skip', label: 'ข้าม', test: (p: any) => p.status === 'SKIPPED' },
+  { key: 'all', label: 'ทั้งหมด', test: () => true },
+] as const;
+const filter = ref<(typeof FILTERS)[number]['key']>('todo');
+const count = (k: string) => all.value.filter(FILTERS.find((f) => f.key === k)!.test).length;
+const posts = computed(() => all.value.filter(FILTERS.find((f) => f.key === filter.value)!.test));
+const tagCount = (id: string) => (edits[id]?.tags.match(/#?[^\s#,]+/g) || []).length;
 
 const edits = reactive<Record<string, { caption: string; tags: string }>>({});
-watch(posts, (rows) => {
+watch(all, (rows) => {
   for (const p of rows) edits[p.id] = { caption: p.caption || '', tags: (p.hashtags || []).map((t: string) => `#${t}`).join(' ') };
 }, { immediate: true });
 
@@ -54,6 +65,10 @@ const send = (p: any) => act(`send-${p.id}`, async () => {
   await api.patch(`/api/tiktok/posts/${p.id}`, { caption: edits[p.id].caption, hashtags: edits[p.id].tags });
   await api.post(`/api/tiktok/posts/${p.id}/send`);
 });
+const markPosted = (p: any, on: boolean) => {
+  if (on && !confirm(`ทำเครื่องหมายว่า "${p.fileName}" มีใน TikTok แล้ว? ระบบจะไม่ส่งคลิปนี้`)) return;
+  act(`mark-${p.id}`, () => api.patch(`/api/tiktok/posts/${p.id}`, { alreadyPosted: on }));
+};
 const skip = (p: any, on: boolean) => act(`skip-${p.id}`, () => api.patch(`/api/tiktok/posts/${p.id}`, { skip: on }));
 
 const copied = ref('');
@@ -101,14 +116,26 @@ const ready = computed(() => st.value && st.value.appConfigured && st.value.driv
       <p v-if="!st.appConfigured" class="text-xs text-gray-500 mt-3">Redirect URI ที่ต้องใส่ในแอป TikTok: <code class="bg-gray-100 px-1 rounded">{{ st.redirectUri }}</code></p>
     </section>
 
-    <p v-if="pending && !posts.length" class="text-gray-500">กำลังโหลด…</p>
-    <p v-else-if="!posts.length" class="text-gray-500 text-sm">ยังไม่มีคลิป — วางไฟล์ .mp4 ในโฟลเดอร์ Drive (ตั้งชื่อไฟล์ให้บอกเนื้อหา เช่น "รีวิว Dune ไม่สปอย.mp4") แล้วกดตรวจ Drive</p>
+    <div v-if="all.length" class="flex flex-wrap gap-2 mb-4">
+      <button
+        v-for="f in FILTERS"
+        :key="f.key"
+        class="btn-outline text-sm"
+        :class="filter === f.key && 'bg-brand-50 border-brand-300'"
+        :aria-pressed="filter === f.key"
+        @click="filter = f.key"
+      >{{ f.label }} <span class="text-gray-500">({{ count(f.key) }})</span></button>
+    </div>
+
+    <p v-if="pending && !all.length" class="text-gray-500">กำลังโหลด…</p>
+    <p v-else-if="all.length && !posts.length" class="text-gray-500 text-sm">ไม่มีคลิปในกลุ่มนี้</p>
+    <p v-else-if="!all.length" class="text-gray-500 text-sm">ยังไม่มีคลิป — วางไฟล์ .mp4 ในโฟลเดอร์ Drive (ตั้งชื่อไฟล์ให้บอกเนื้อหา เช่น "รีวิว Dune ไม่สปอย.mp4") แล้วกดตรวจ Drive</p>
 
     <div class="grid gap-4 lg:grid-cols-2">
       <section v-for="p in posts" :key="p.id" class="card p-4" :class="p.status === 'SKIPPED' && 'opacity-60'">
         <div class="flex items-start justify-between gap-3 mb-2">
           <a :href="`https://drive.google.com/file/d/${p.driveFileId}/view`" target="_blank" rel="noopener" class="font-semibold break-all hover:underline">🎬 {{ p.fileName }}</a>
-          <span class="shrink-0 text-xs rounded-full px-2 py-0.5" :class="STATUS[p.status]?.cls">{{ STATUS[p.status]?.label || p.status }}</span>
+          <span class="shrink-0 text-xs rounded-full px-2 py-0.5" :class="STATUS[p.status]?.cls">{{ p.tiktokState === 'MANUAL' ? 'มีใน TikTok แล้ว' : STATUS[p.status]?.label || p.status }}</span>
         </div>
         <p class="text-xs text-gray-500 mb-3">
           {{ mb(p.size) }} · พบเมื่อ {{ when(p.createdAt) }}
@@ -119,7 +146,10 @@ const ready = computed(() => st.value && st.value.appConfigured && st.value.driv
 
         <label class="block text-xs text-gray-500 mb-1">แคปชัน</label>
         <textarea v-model="edits[p.id].caption" rows="4" class="input text-sm w-full leading-relaxed" placeholder="กด ✨ ให้ AI เขียน หรือพิมพ์เอง" />
-        <label class="block text-xs text-gray-500 mt-2 mb-1">แฮชแท็ก</label>
+        <label class="block text-xs text-gray-500 mt-2 mb-1">
+          แฮชแท็ก <span :class="tagCount(p.id) > MAX_TAGS ? 'text-red-600 font-semibold' : ''">{{ tagCount(p.id) }}/{{ MAX_TAGS }}</span>
+          <span v-if="tagCount(p.id) > MAX_TAGS" class="text-red-600"> · เกิน {{ MAX_TAGS }} อัน ระบบจะเก็บแค่ {{ MAX_TAGS }} อันแรกตอนบันทึก</span>
+        </label>
         <input v-model="edits[p.id].tags" class="input text-sm w-full" placeholder="#ติดจอ #รีวิวหนัง" />
 
         <div class="flex flex-wrap gap-2 mt-3">
@@ -133,8 +163,10 @@ const ready = computed(() => st.value && st.value.appConfigured && st.value.driv
               :disabled="!!busy || !st?.connected || !edits[p.id].caption.trim()"
               @click="send(p)"
             >{{ busy === `send-${p.id}` ? 'กำลังส่ง…' : p.status === 'FAILED' ? '↻ ลองส่งใหม่' : '🚀 ส่งเข้า TikTok' }}</button>
+            <button class="btn-outline text-sm" :disabled="!!busy" @click="markPosted(p, true)">✓ มีใน TikTok แล้ว</button>
             <button class="text-sm text-gray-500 hover:underline ml-auto" :disabled="!!busy" @click="skip(p, p.status !== 'SKIPPED')">{{ p.status === 'SKIPPED' ? 'เลิกข้าม' : 'ข้ามคลิปนี้' }}</button>
           </template>
+          <button v-if="p.tiktokState === 'MANUAL'" class="text-sm text-gray-500 hover:underline ml-auto" :disabled="!!busy" @click="markPosted(p, false)">ยกเลิก (ยังไม่มีใน TikTok)</button>
         </div>
       </section>
     </div>
