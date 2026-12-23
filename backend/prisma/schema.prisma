@@ -187,6 +187,12 @@ model Movie {
   tmdbRating     Float?
   tmdbVotes      Int?
   tmdbRatingAt   DateTime?
+  // คะแนนจาก OMDb (omdb.service.js): Rotten Tomatoes (% นักวิจารณ์), IMDb, Metacritic
+  rtScore        Int?
+  imdbRating     Float?
+  imdbVotes      Int?
+  metascore      Int?
+  omdbAt         DateTime?
   reviewCount    Int   @default(0)
   watchlistCount Int   @default(0)
   popularity     Float @default(0) // คำนวณจาก views + recent reviews

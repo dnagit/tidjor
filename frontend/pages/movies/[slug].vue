@@ -310,6 +310,22 @@ function scrollTo(id: string) { document.getElementById(id)?.scrollIntoView({ be
               <span class="text-xl md:text-2xl font-bold">{{ liveStats.likePercent }}%</span>
               <span class="text-xs text-white/60 leading-tight text-left">ผู้ชมชอบ<br />{{ liveStats.likeCount }} คน</span>
             </div>
+            <div
+              v-if="m.rtScore != null"
+              class="flex items-center gap-2 rounded-xl bg-white/10 px-3 py-1.5" :title="`Rotten Tomatoes: นักวิจารณ์ ${m.rtScore}% ให้ความเห็นเชิงบวก (ข้อมูลจาก OMDb)`"
+            >
+              <span class="text-xs font-bold rounded bg-red-600 text-white px-1.5 py-1 leading-none">RT</span>
+              <span class="text-xl md:text-2xl font-bold">{{ m.rtScore }}%</span>
+              <span class="text-xs text-white/60 leading-tight text-left">Rotten<br />Tomatoes</span>
+            </div>
+            <a
+              v-if="m.imdbRating && m.imdbId" :href="`https://www.imdb.com/title/${m.imdbId}/`" target="_blank" rel="noopener nofollow"
+              class="flex items-center gap-2 rounded-xl bg-white/10 hover:bg-white/15 px-3 py-1.5 transition" title="คะแนนจาก IMDb (ข้อมูลจาก OMDb)"
+            >
+              <span class="text-xs font-black rounded bg-[#f5c518] text-black px-1.5 py-1 leading-none">IMDb</span>
+              <span class="text-xl md:text-2xl font-bold">{{ m.imdbRating.toFixed(1) }}</span>
+              <span class="text-xs text-white/60 leading-tight text-left">/10<br />{{ (m.imdbVotes || 0).toLocaleString() }} โหวต</span>
+            </a>
             <a
               v-if="showTmdb(m) && m.tmdbId" :href="`https://www.themoviedb.org/${isTv ? 'tv' : 'movie'}/${m.tmdbId}`" target="_blank" rel="noopener nofollow"
               class="flex items-center gap-2 rounded-xl bg-white/10 hover:bg-white/15 px-3 py-1.5 transition" title="คะแนนผู้ชมทั่วโลกจาก TMDB (The Movie Database)"
