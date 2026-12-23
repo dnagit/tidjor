@@ -57,7 +57,7 @@ export async function create(req, res, next) {
     // ส่งคะแนนรวมใหม่กลับไปด้วย — หน้าเว็บอัปเดตตัวเลขได้ทันทีไม่ต้องรีเฟรช
     const stats = await prisma.movie.findUnique({
       where: { id: movieId },
-      select: { averageRating: true, ratingCount: true, reviewCount: true, releaseDate: true, isPublished: true },
+      select: { averageRating: true, likePercent: true, likeCount: true, ratingCount: true, reviewCount: true, releaseDate: true, isPublished: true },
     });
     const { releaseDate, isPublished, ...movieStats } = stats;
 

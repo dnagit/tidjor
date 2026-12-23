@@ -172,7 +172,7 @@ const form = ref({ rating: 8, title: '', content: '', hasSpoiler: false });
 // คะแนน/รีวิวที่เคยให้ไว้ (โหลดฝั่ง browser หลังรู้ว่า login แล้ว)
 const myRating = ref<number | null>(null);
 // ข้อมูลจาก useFetch เป็น shallow → แยกตัวเลขคะแนนเป็น reactive ให้อัปเดตบนหน้าได้หลังกดดาว
-const liveStats = reactive({ averageRating: m.averageRating, ratingCount: m.ratingCount, reviewCount: m.reviewCount });
+const liveStats = reactive({ averageRating: m.averageRating, ratingCount: m.ratingCount, reviewCount: m.reviewCount, likePercent: m.likePercent, likeCount: m.likeCount });
 const inWatchlist = ref(false);
 const likedIds = ref(new Set<string>()); // รีวิวที่เคยกดถูกใจ
 async function loadMine() {
@@ -302,6 +302,14 @@ function scrollTo(id: string) { document.getElementById(id)?.scrollIntoView({ be
               <span class="text-xl md:text-2xl font-bold">{{ liveStats.ratingCount ? liveStats.averageRating.toFixed(1) : '–' }}</span>
               <span class="text-xs text-white/60 leading-tight text-left">/10<br />{{ liveStats.ratingCount }} โหวต</span>
             </button>
+            <div
+              v-if="liveStats.likePercent != null" class="flex items-center gap-2 rounded-xl bg-white/10 px-3 py-1.5"
+              :title="`ผู้ใช้ติดจอ ${liveStats.likePercent}% ให้คะแนน 7/10 ขึ้นไป (ไม่นับรีวิวโดย AI)`"
+            >
+              <Icon name="thumb" filled class="w-5 h-5 md:w-6 md:h-6" :class="liveStats.likePercent >= 60 ? 'text-green-400' : 'text-white/60'" />
+              <span class="text-xl md:text-2xl font-bold">{{ liveStats.likePercent }}%</span>
+              <span class="text-xs text-white/60 leading-tight text-left">ผู้ชมชอบ<br />{{ liveStats.likeCount }} คน</span>
+            </div>
             <span v-if="myRating" class="text-sm text-brand-300">คุณให้ {{ myRating }}/10</span>
             <span v-if="m.runtime" class="hidden sm:flex items-center gap-1 text-sm text-white/70"><Icon name="clock" class="w-4 h-4" />{{ m.runtime }} นาที{{ isTv ? '/ตอน' : '' }}</span>
             <span v-if="isTv && m.numberOfSeasons" class="hidden sm:flex items-center gap-1 text-sm text-white/70"><Icon name="layers" class="w-4 h-4" />{{ m.numberOfSeasons }} ซีซั่น</span>

@@ -6,6 +6,9 @@ defineProps<{
     titleTh?: string;
     posterUrl?: string;
     averageRating?: number;
+    ratingCount?: number;
+    likePercent?: number | null;
+    likeCount?: number;
     releaseDate?: string;
     mediaType?: 'movie' | 'tv';
     numberOfSeasons?: number;
@@ -38,8 +41,14 @@ defineProps<{
         {{ movie.titleTh || movie.title }}
       </h3>
       <div class="flex items-center justify-between mt-2 text-sm">
-        <span v-if="movie.averageRating" class="flex items-center gap-1 text-brand-700 font-medium">
-          ⭐ {{ movie.averageRating.toFixed(1) }}
+        <!-- คะแนน 2 แบบ: ดาวเฉลี่ย /10 + % ผู้ชม (ผู้ใช้จริง) ที่ให้ 7 ขึ้นไป -->
+        <span class="flex items-center gap-3 font-semibold">
+          <span v-if="movie.averageRating" class="flex items-center gap-1 text-brand-700" :title="`คะแนนเฉลี่ย ${movie.averageRating.toFixed(1)}/10`">
+            <Icon name="star" filled class="w-4 h-4 text-brand-500" />{{ movie.averageRating.toFixed(1) }}
+          </span>
+          <span v-if="movie.likePercent != null" class="flex items-center gap-1" :class="movie.likePercent >= 60 ? 'text-green-700' : 'text-gray-600'" :title="`ผู้ชม ${movie.likePercent}% ชอบเรื่องนี้ (ให้ 7/10 ขึ้นไป) จาก ${movie.likeCount} คน`">
+            <Icon name="thumb" :filled="movie.likePercent >= 60" class="w-4 h-4" />{{ movie.likePercent }}%
+          </span>
         </span>
         <span v-if="movie.releaseDate" class="text-gray-500 text-xs">
           {{ new Date(movie.releaseDate).getFullYear() }}

@@ -130,7 +130,7 @@ export async function getPersonProfile(personId) {
         { mediaType: 'tv', tmdbId: { in: credits.filter((c) => c.mediaType === 'tv').map((c) => c.tmdbId) } },
       ],
     },
-    select: { tmdbId: true, mediaType: true, slug: true, titleTh: true, title: true, averageRating: true, ratingCount: true },
+    select: { tmdbId: true, mediaType: true, slug: true, titleTh: true, title: true, averageRating: true, likePercent: true, likeCount: true, ratingCount: true },
   });
   const ourMap = new Map(ours.map((m) => [`${m.mediaType}-${m.tmdbId}`, m]));
   for (const c of credits) {

@@ -74,7 +74,7 @@ export async function list(req, res, next) {
 
     const select = {
       id: true, slug: true, title: true, titleTh: true, posterUrl: true,
-      releaseDate: true, averageRating: true, ratingCount: true, reviewCount: true,
+      releaseDate: true, averageRating: true, likePercent: true, likeCount: true, ratingCount: true, reviewCount: true,
       mediaType: true, numberOfSeasons: true, latestSeason: true, latestSeasonAt: true, popularity: true,
       genres: { select: { genre: { select: { name: true, nameTh: true, slug: true } } } },
     };
@@ -154,7 +154,7 @@ export async function calendarItems(type, month) {
       orderBy: { popularity: 'desc' },
       select: {
         id: true, slug: true, title: true, titleTh: true, titleEn: true, posterUrl: true, releaseDate: true,
-        averageRating: true, ratingCount: true, reviewCount: true, mediaType: true, numberOfSeasons: true,
+        averageRating: true, likePercent: true, likeCount: true, ratingCount: true, reviewCount: true, mediaType: true, numberOfSeasons: true,
         latestSeason: true, latestSeasonAt: true, popularity: true, originalLanguage: true, watchProviders: true,
         genres: { select: { genre: { select: { name: true, nameTh: true, slug: true } } } },
       },
@@ -198,7 +198,7 @@ export async function scheduleItems() {
       orderBy: { popularity: 'desc' },
       select: {
         id: true, slug: true, title: true, titleTh: true, titleEn: true, posterUrl: true, releaseDate: true,
-        averageRating: true, ratingCount: true, reviewCount: true, mediaType: true, numberOfSeasons: true,
+        averageRating: true, likePercent: true, likeCount: true, ratingCount: true, reviewCount: true, mediaType: true, numberOfSeasons: true,
         latestSeason: true, popularity: true, originalLanguage: true, watchProviders: true,
         airDays: true, nextEpisodeAt: true, nextEpisodeNo: true, lastEpisodeAt: true,
         genres: { select: { genre: { select: { slug: true } } } },
@@ -303,7 +303,7 @@ export async function similar(req, res, next) {
       where: { id: { in: rows.map((r) => r.id) } },
       select: {
         id: true, slug: true, title: true, titleTh: true, posterUrl: true, releaseDate: true,
-        averageRating: true, ratingCount: true, reviewCount: true, mediaType: true, numberOfSeasons: true,
+        averageRating: true, likePercent: true, likeCount: true, ratingCount: true, reviewCount: true, mediaType: true, numberOfSeasons: true,
       },
     });
     const byId = new Map(found.map((x) => [x.id, x]));
