@@ -3,7 +3,7 @@ import { generateLists } from '../services/aiList.service.js';
 
 const movieSelect = {
   id: true, slug: true, title: true, titleTh: true, titleEn: true, mediaType: true, posterUrl: true,
-  releaseDate: true, averageRating: true, likePercent: true, likeCount: true, ratingCount: true, numberOfSeasons: true, watchProviders: true,
+  releaseDate: true, averageRating: true, likePercent: true, likeCount: true, tmdbRating: true, tmdbVotes: true, ratingCount: true, numberOfSeasons: true, watchProviders: true,
   genres: { select: { genre: { select: { nameTh: true, slug: true } } } },
 };
 const listSelect = { id: true, slug: true, title: true, excerpt: true, coverUrl: true, isAi: true, publishedAt: true, updatedAt: true };

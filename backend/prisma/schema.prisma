@@ -183,6 +183,10 @@ model Movie {
   // "ผู้ชมชอบ" = % ของคะแนนจากผู้ใช้จริง (ไม่นับบอท AI) ที่ให้ 7/10 ขึ้นไป · null = ผู้ใช้ให้คะแนนยังไม่ถึง 3 คน
   likePercent    Int?
   likeCount      Int   @default(0) // จำนวนผู้ใช้จริงที่ให้คะแนน
+  // คะแนนผู้ชมทั่วโลกจาก TMDB (vote_average /10) — อัปเดตตอนดึงข้อมูล + tmdbRatings.service (เก่าเกิน 30 วัน)
+  tmdbRating     Float?
+  tmdbVotes      Int?
+  tmdbRatingAt   DateTime?
   reviewCount    Int   @default(0)
   watchlistCount Int   @default(0)
   popularity     Float @default(0) // คำนวณจาก views + recent reviews

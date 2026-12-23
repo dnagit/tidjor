@@ -310,6 +310,14 @@ function scrollTo(id: string) { document.getElementById(id)?.scrollIntoView({ be
               <span class="text-xl md:text-2xl font-bold">{{ liveStats.likePercent }}%</span>
               <span class="text-xs text-white/60 leading-tight text-left">ผู้ชมชอบ<br />{{ liveStats.likeCount }} คน</span>
             </div>
+            <a
+              v-if="showTmdb(m) && m.tmdbId" :href="`https://www.themoviedb.org/${isTv ? 'tv' : 'movie'}/${m.tmdbId}`" target="_blank" rel="noopener nofollow"
+              class="flex items-center gap-2 rounded-xl bg-white/10 hover:bg-white/15 px-3 py-1.5 transition" title="คะแนนผู้ชมทั่วโลกจาก TMDB (The Movie Database)"
+            >
+              <span class="text-xs font-bold rounded bg-[#0d253f] text-[#90cea1] px-1.5 py-1 leading-none">TMDB</span>
+              <span class="text-xl md:text-2xl font-bold">{{ m.tmdbRating.toFixed(1) }}</span>
+              <span class="text-xs text-white/60 leading-tight text-left">/10<br />{{ m.tmdbVotes.toLocaleString() }} โหวต</span>
+            </a>
             <span v-if="myRating" class="text-sm text-brand-300">คุณให้ {{ myRating }}/10</span>
             <span v-if="m.runtime" class="hidden sm:flex items-center gap-1 text-sm text-white/70"><Icon name="clock" class="w-4 h-4" />{{ m.runtime }} นาที{{ isTv ? '/ตอน' : '' }}</span>
             <span v-if="isTv && m.numberOfSeasons" class="hidden sm:flex items-center gap-1 text-sm text-white/70"><Icon name="layers" class="w-4 h-4" />{{ m.numberOfSeasons }} ซีซั่น</span>

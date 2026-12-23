@@ -71,6 +71,13 @@ export async function getGenres() {
 }
 
 // แปลงข้อมูล TMDB → schema ของเรา
+// คะแนนจาก TMDB (ไม่มีโหวต = null ไม่ใช่ 0)
+export const tmdbScore = (t) => ({
+  tmdbRating: t.vote_count ? Math.round(t.vote_average * 10) / 10 : null,
+  tmdbVotes: t.vote_count ?? 0,
+  tmdbRatingAt: new Date(),
+});
+
 export function mapTmdbMovie(tmdb, slug) {
   const trailer = tmdb.videos?.results?.find(v => v.site === 'YouTube' && v.type === 'Trailer');
   return {
@@ -102,6 +109,7 @@ export function mapTmdbMovie(tmdb, slug) {
     studio: tmdb.production_companies?.[0]?.name,
     budget: tmdb.budget ? BigInt(tmdb.budget) : null,
     revenue: tmdb.revenue ? BigInt(tmdb.revenue) : null,
+    ...tmdbScore(tmdb),
     tmdbGenreIds: tmdb.genres?.map(g => g.id) || [],
   };
 }
@@ -152,6 +160,7 @@ export function mapTmdbTv(tmdb, slug) {
     numberOfSeasons: tmdb.number_of_seasons ?? null,
     numberOfEpisodes: tmdb.number_of_episodes ?? null,
     ...latestSeason(tmdb),
+    ...tmdbScore(tmdb),
     tmdbGenreIds: tmdb.genres?.map(g => g.id) || [],
   };
 }

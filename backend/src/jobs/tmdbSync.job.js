@@ -5,6 +5,7 @@ import { writeSynopses } from '../services/aiSynopsis.service.js';
 import { englishTitles } from '../services/titleEn.service.js';
 import { syncAirSchedule } from '../services/airSchedule.service.js';
 import { buildSearchAliases } from '../services/searchAliases.service.js';
+import { refreshTmdbRatings } from '../services/tmdbRatings.service.js';
 import { invalidateSearchIndex } from '../services/search.service.js';
 
 // ============================================================
@@ -43,6 +44,8 @@ export function startTmdbSyncJob() {
       await englishTitles();
       // URL ตัวเลข (ไม่มีชื่อละตินตอนดึงมา) → เปลี่ยนเป็นชื่อเรื่องจากชื่ออังกฤษ (URL เดิม redirect 301)
       await reslugNumeric();
+      // คะแนน TMDB ของเรื่องที่ยังไม่มี/เก่าเกิน 30 วัน
+      await refreshTmdbRatings({ limit: Number(process.env.TMDB_RATINGS_LIMIT || 800) });
       // เรื่องใกล้ออนที่ยังไม่มีเรื่องย่อไทย → AI แปลจากเรื่องย่อต้นฉบับ (มีป้ายบอกบนหน้าเว็บ)
       await translateOverviews();
       // เรื่องย่อแบบละเอียด (AI เรียบเรียงจาก TMDB + Wikipedia) วันละ AI_SYNOPSIS_LIMIT เรื่อง
