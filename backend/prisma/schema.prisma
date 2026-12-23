@@ -624,3 +624,46 @@ model Redemption {
   @@index([userId, createdAt])
   @@index([phoneHash])
 }
+
+// ============================================================
+// TikTok: คลิปที่ทีมทำเองวางไว้ใน Google Drive → AI เขียนแคปชัน → ส่งเข้า TikTok (tiktok.service.js)
+// ============================================================
+enum TiktokStatus {
+  NEW // พบไฟล์แล้ว ยังไม่มีแคปชัน
+  READY // มีแคปชันแล้ว รอส่ง
+  UPLOADING
+  SENT // ส่งเข้า TikTok แล้ว (inbox: รอกดโพสต์ในแอป / direct: รอ TikTok ประมวลผล)
+  POSTED // TikTok ยืนยันว่าโพสต์แล้ว
+  FAILED
+  SKIPPED // แอดมินกดข้าม
+}
+
+model TiktokPost {
+  id          String       @id @default(cuid())
+  driveFileId String       @unique
+  fileName    String
+  mimeType    String?
+  size        BigInt?
+  hint        String?      @db.Text // ข้อความจากชื่อไฟล์ + ไฟล์ .txt คู่กัน
+  movieId     String?
+  caption     String?      @db.Text
+  hashtags    String[]     @default([])
+  status      TiktokStatus @default(NEW)
+  mode        String? // inbox | direct
+  publishId   String?
+  tiktokState String? // สถานะล่าสุดจาก TikTok
+  error       String?      @db.Text
+  attempts    Int          @default(0)
+  sentAt      DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([status, createdAt])
+}
+
+// ค่าที่ระบบเก็บเอง เช่น token ของ TikTok (ห้ามส่งออกทาง API)
+model AppToken {
+  key       String   @id
+  data      Json
+  updatedAt DateTime @updatedAt
+}

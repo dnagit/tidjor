@@ -17,6 +17,7 @@ import userRoutes from './routes/user.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 import socialRoutes from './routes/social.routes.js';
 import rewardsRoutes from './routes/rewards.routes.js';
+import tiktokRoutes from './routes/tiktok.routes.js';
 import genreRoutes from './routes/genre.routes.js';
 import peopleRoutes from './routes/people.routes.js';
 import newsRoutes from './routes/news.routes.js';
@@ -93,6 +94,7 @@ app.use('/api/clips', clipRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/social', socialRoutes);
 app.use('/api/rewards', rewardsRoutes);
+app.use('/api/tiktok', tiktokRoutes);
 
 // ===== Error handlers =====
 app.use(notFound);

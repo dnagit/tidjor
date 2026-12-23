@@ -10,11 +10,13 @@ const PLATFORMS = [
   { key: 'line', label: 'LINE OA', hint: 'สั้น 5 เรื่อง ไม่มีแฮชแท็ก' },
   { key: 'pantip', label: 'Pantip', hint: 'กระทู้ยาว 15 เรื่อง ลิงก์ท้ายกระทู้ ชวนคุย' },
 ] as const;
-const platform = ref<'facebook' | 'line' | 'pantip'>('facebook');
+const auth = useAuthStore();
+const route = useRoute();
+const platform = ref<'facebook' | 'line' | 'pantip' | 'tiktok'>(route.query.tab === 'tiktok' && auth.isAdmin ? 'tiktok' : 'facebook');
 
 const { data, pending, refresh } = await useAsyncData(
   'admin-social',
-  () => api.get<{ posts: any[] }>(`/api/social/posts?platform=${platform.value}`),
+  () => (platform.value === 'tiktok' ? Promise.resolve({ posts: [] }) : api.get<{ posts: any[] }>(`/api/social/posts?platform=${platform.value}`)),
   { watch: [platform] },
 );
 const posts = computed(() => data.value?.posts || []);
@@ -41,7 +43,7 @@ useSeoMeta({ title: 'สร้างโพสต์', robots: 'noindex' });
     <h1 class="text-3xl font-bold mb-2">📣 สร้างโพสต์</h1>
     <p class="text-sm text-gray-600 mb-6 max-w-3xl">
       ข้อความและรูปปกอัปเดตตามข้อมูลวันนี้ · แก้ข้อความได้ก่อนคัดลอก · ลิงก์มี UTM แยกตามช่องทาง (ดูยอดคนเข้าได้ใน Google Analytics)
-      · ระบบไม่โพสต์แทน กดคัดลอกแล้วไปวางเองได้เลย
+      · Facebook / LINE / Pantip: ระบบไม่โพสต์แทน กดคัดลอกแล้วไปวางเองได้เลย
     </p>
 
     <div class="flex flex-wrap gap-2 mb-6">
@@ -53,13 +55,22 @@ useSeoMeta({ title: 'สร้างโพสต์', robots: 'noindex' });
         :aria-pressed="platform === p.key"
         @click="platform = p.key"
       >{{ p.label }}</button>
-      <span class="text-sm text-gray-500 self-center">{{ PLATFORMS.find((p) => p.key === platform)?.hint }}</span>
-      <button class="text-sm text-brand-600 hover:underline ml-auto" @click="refresh()">↻ โหลดใหม่</button>
+      <button
+        v-if="auth.isAdmin"
+        class="btn-outline text-sm"
+        :class="platform === 'tiktok' && 'bg-brand-50 border-brand-300'"
+        :aria-pressed="platform === 'tiktok'"
+        @click="platform = 'tiktok'"
+      >TikTok</button>
+      <span class="text-sm text-gray-500 self-center">{{ platform === 'tiktok' ? 'คลิปที่ทำเองจาก Google Drive · AI เขียนแคปชัน + แฮชแท็ก · ส่งเข้า TikTok' : PLATFORMS.find((p) => p.key === platform)?.hint }}</span>
+      <button v-if="platform !== 'tiktok'" class="text-sm text-brand-600 hover:underline ml-auto" @click="refresh()">↻ โหลดใหม่</button>
     </div>
 
-    <p v-if="pending" class="text-gray-500">กำลังสร้างโพสต์…</p>
+    <TiktokPanel v-if="platform === 'tiktok'" />
 
-    <div class="grid gap-6 lg:grid-cols-2">
+    <p v-else-if="pending" class="text-gray-500">กำลังสร้างโพสต์…</p>
+
+    <div v-if="platform !== 'tiktok'" class="grid gap-6 lg:grid-cols-2">
       <section v-for="p in posts" :key="p.kind" class="card p-4">
         <div class="flex items-center justify-between mb-3">
           <h2 class="font-bold">{{ p.label }}</h2>
