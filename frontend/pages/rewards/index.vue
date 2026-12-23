@@ -93,7 +93,7 @@ const held = (t: any) => !t.voidedAt && t.amount > 0 && new Date(t.availableAt) 
 <template>
   <div class="max-w-4xl mx-auto px-4 py-8">
     <h1 class="text-2xl md:text-3xl font-bold mb-2">เหรียญติดจอ</h1>
-    <p class="text-gray-600 mb-6">อ่าน คอมเมนต์ ให้คะแนน และเขียนรีวิว สะสมเหรียญไว้แลกของรางวัล</p>
+    <p class="text-gray-600 mb-6">อ่าน คอมเมนต์ ให้คะแนน และเขียนรีวิว สะสมเหรียญไว้แลกของรางวัล · <NuxtLink to="/rewards/how" class="text-brand-700 font-medium underline">วิธีเก็บเหรียญ</NuxtLink></p>
 
     <div v-if="!info.enabled" class="card p-6 text-gray-700">ระบบเหรียญติดจอยังไม่เปิดให้ใช้งาน แล้วพบกันเร็ว ๆ นี้</div>
 
@@ -123,7 +123,10 @@ const held = (t: any) => !t.voidedAt && t.amount > 0 && new Date(t.availableAt) 
       </section>
 
       <section class="mb-10">
-        <h2 class="text-xl font-bold mb-4">ได้เหรียญจากอะไรบ้าง</h2>
+        <div class="flex items-baseline justify-between gap-3 mb-4">
+          <h2 class="text-xl font-bold">ได้เหรียญจากอะไรบ้าง</h2>
+          <NuxtLink to="/rewards/how" class="text-sm text-brand-700 hover:underline shrink-0">ดูวิธีเก็บทีละขั้น →</NuxtLink>
+        </div>
         <ul class="card divide-y divide-gray-100">
           <li v-for="r in earnRows" :key="r.key" class="p-4 flex items-center gap-4">
             <span class="text-xl font-bold text-brand-700 tabular-nums w-12 shrink-0">+{{ r.amount }}</span>

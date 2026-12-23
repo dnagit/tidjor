@@ -106,7 +106,7 @@ onBeforeUnmount(stop);
           <p class="font-semibold">อ่านจบแล้วรับ {{ amount }} เหรียญติดจอ</p>
           <p class="text-gray-600 mt-0.5">
             <NuxtLink :to="`/auth/login?next=${encodeURIComponent(route.fullPath)}`" class="text-brand-700 underline">เข้าสู่ระบบ</NuxtLink>
-            เพื่อสะสมเหรียญแลกของรางวัล · <NuxtLink to="/rewards" class="underline">ดูกติกา</NuxtLink>
+            เพื่อสะสมเหรียญแลกของรางวัล · <NuxtLink to="/rewards/how" class="underline">วิธีเก็บเหรียญ</NuxtLink>
           </p>
         </template>
 
