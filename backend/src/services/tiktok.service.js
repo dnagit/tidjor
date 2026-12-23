@@ -294,11 +294,26 @@ async function putChunks(uploadUrl, file, size, chunkSize, count, mime) {
   } finally { await fh.close(); }
 }
 
-export async function sendPost(id) {
-  // จองแถวก่อน (กันกดซ้ำ / รอบอัตโนมัติชนกับปุ่ม)
+// จองแถวก่อน (กันกดซ้ำ / รอบอัตโนมัติชนกับปุ่ม)
+async function lockForSend(id) {
   const { count: locked } = await prisma.tiktokPost.updateMany({ where: { id, status: { in: ['READY', 'FAILED'] }, caption: { not: null }, mimeType: { in: VIDEO_TYPES } }, data: { status: 'UPLOADING', error: null, attempts: { increment: 1 } } });
   if (!locked) throw new TiktokError('คลิปนี้ยังไม่พร้อมส่ง (ต้องมีแคปชัน และยังไม่ได้ส่ง)');
-  const row = await prisma.tiktokPost.findUnique({ where: { id } });
+  return prisma.tiktokPost.findUnique({ where: { id } });
+}
+
+export async function sendPost(id) {
+  return upload(await lockForSend(id));
+}
+
+// ปุ่มในหลังบ้าน: ตอบกลับทันที แล้วอัปโหลดต่อเบื้องหลัง (คลิปใหญ่ใช้เวลาเกินที่ Cloudflare รอ ~100 วินาที)
+export async function startSend(id) {
+  const row = await lockForSend(id);
+  upload(row).catch((err) => log('ส่งไม่สำเร็จ:', row.fileName, thaiError(err)));
+  return row;
+}
+
+async function upload(row) {
+  const { id } = row;
   const tmp = path.join(os.tmpdir(), `tiktok-${row.id}-${Date.now()}`);
   try {
     const size = await download(row.driveFileId, tmp);

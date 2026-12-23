@@ -64,7 +64,16 @@ const rewrite = (p: any) => act(`ai-${p.id}`, () => api.post(`/api/tiktok/posts/
 const send = (p: any) => act(`send-${p.id}`, async () => {
   await api.patch(`/api/tiktok/posts/${p.id}`, { caption: edits[p.id].caption, hashtags: edits[p.id].tags });
   await api.post(`/api/tiktok/posts/${p.id}/send`);
+  notice.value = `กำลังอัปโหลด "${p.fileName}" เข้า TikTok — ปิดหน้านี้ได้ สถานะจะอัปเดตเอง`;
 });
+// ระหว่างมีคลิปกำลังอัปโหลด → โหลดรายการใหม่ทุก 5 วินาที
+let timer: ReturnType<typeof setInterval> | null = null;
+watch(all, (rows) => {
+  const uploading = rows.some((p: any) => p.status === 'UPLOADING');
+  if (uploading && !timer) timer = setInterval(() => { if (!busy.value) refreshList(); }, 5000);
+  if (!uploading && timer) { clearInterval(timer); timer = null; refreshStatus(); }
+}, { immediate: true });
+onBeforeUnmount(() => { if (timer) clearInterval(timer); });
 const markPosted = (p: any, on: boolean) => {
   if (on && !confirm(`ทำเครื่องหมายว่า "${p.fileName}" มีใน TikTok แล้ว? ระบบจะไม่ส่งคลิปนี้`)) return;
   act(`mark-${p.id}`, () => api.patch(`/api/tiktok/posts/${p.id}`, { alreadyPosted: on }));
