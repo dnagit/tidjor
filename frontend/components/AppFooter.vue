@@ -83,6 +83,7 @@ const year = new Date().getFullYear();
           <p class="text-white font-semibold text-sm mb-3">เกี่ยวกับ</p>
           <ul class="space-y-2.5 text-sm">
             <li><NuxtLink to="/privacy" class="hover:text-brand-400 transition">นโยบายความเป็นส่วนตัว</NuxtLink></li>
+            <li><NuxtLink to="/terms" class="hover:text-brand-400 transition">ข้อตกลงการใช้งาน</NuxtLink></li>
             <li><button type="button" class="hover:text-brand-400 transition" @click="reset()">ตั้งค่าคุกกี้</button></li>
             <li><NuxtLink to="/contact" class="hover:text-brand-400 transition">ติดต่อเรา</NuxtLink></li>
             <li><NuxtLink to="/advertise" class="hover:text-brand-400 transition">ติดต่อโฆษณา</NuxtLink></li>
