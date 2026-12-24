@@ -28,6 +28,7 @@ import { searchMovies } from './search.service.js';
 //   TIKTOK_DAILY=2                               # ส่งอัตโนมัติสูงสุดต่อ 24 ชม. (inbox: TikTok รับร่างค้างได้ไม่เกิน 5)
 //   TIKTOK_GAP_HOURS=4                           # เว้นระยะระหว่างคลิปที่ส่งอัตโนมัติ
 //   TIKTOK_CRON=*/30 * * * *  (off = ปิด)
+//   TIKTOK_PUBLISH=studio                        # studio (ค่าเริ่มต้น) | api — ดูคำอธิบายที่ publishVia()
 // ============================================================
 
 const SITE = (process.env.FRONTEND_URL || 'https://tid-jor.com').replace(/\/+$/, '');
@@ -41,6 +42,10 @@ const TOKEN_KEY = 'tiktok';
 const log = (...a) => console.log('[tiktok]', ...a);
 
 const env = (k, d = '') => (process.env[k] ?? d).trim();
+// studio (ค่าเริ่มต้น) = ระบบเตรียมแคปชัน แอดมินอัปโหลด/ตั้งเวลาเองใน TikTok Studio
+//   (TikTok ไม่อนุมัติแอปที่ใช้โพสต์ลงบัญชีตัวเองผ่านหลังบ้าน — รีวิว 24 ธ.ค. 2569)
+// api = ส่งผ่าน Content Posting API (ใช้ได้เฉพาะแอปที่ผ่านการตรวจ / Sandbox โพสต์ได้แค่ส่วนตัว)
+export const publishVia = () => (env('TIKTOK_PUBLISH') === 'api' ? 'api' : 'studio');
 export const mode = () => (env('TIKTOK_MODE') === 'direct' ? 'direct' : 'inbox');
 export const redirectUri = () => env('TIKTOK_REDIRECT_URI') || `${SITE}/api/tiktok/callback`;
 export const appConfigured = () => Boolean(env('TIKTOK_CLIENT_KEY') && env('TIKTOK_CLIENT_SECRET'));
@@ -165,7 +170,8 @@ export async function status() {
     connectionExpires: t ? new Date(t.refreshExpiresAt) : null,
     mode: mode(),
     privacy: mode() === 'direct' ? env('TIKTOK_PRIVACY', 'SELF_ONLY') : null,
-    auto: env('TIKTOK_AUTO', '1') !== '0',
+    publish: publishVia(),
+    auto: publishVia() === 'api' && env('TIKTOK_AUTO', '1') !== '0',
     daily: daily(),
     sent24,
     redirectUri: redirectUri(),
@@ -401,7 +407,7 @@ export async function runCycle() {
     try { await writeCaption(r.id); captioned += 1; } catch (err) { log('เขียนแคปชันไม่สำเร็จ:', r.fileName, err.message); }
   }
   let sent = null;
-  if (t && appConfigured() && env('TIKTOK_AUTO', '1') !== '0' && daily() > 0) {
+  if (publishVia() === 'api' && t && appConfigured() && env('TIKTOK_AUTO', '1') !== '0' && daily() > 0) {
     const last = await prisma.tiktokPost.findFirst({ where: { sentAt: { not: null } }, orderBy: { sentAt: 'desc' }, select: { sentAt: true } });
     const gapOk = !last || Date.now() - last.sentAt.getTime() >= Number(env('TIKTOK_GAP_HOURS', '4')) * 3600_000;
     if (gapOk && await sentInLast24h() < daily()) {

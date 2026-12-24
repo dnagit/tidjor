@@ -62,7 +62,7 @@ useSeoMeta({ title: 'สร้างโพสต์', robots: 'noindex' });
         :aria-pressed="platform === 'tiktok'"
         @click="platform = 'tiktok'"
       >TikTok</button>
-      <span class="text-sm text-gray-500 self-center">{{ platform === 'tiktok' ? 'คลิปที่ทำเองจาก Google Drive · AI เขียนแคปชัน + แฮชแท็ก · ส่งเข้า TikTok' : PLATFORMS.find((p) => p.key === platform)?.hint }}</span>
+      <span class="text-sm text-gray-500 self-center">{{ platform === 'tiktok' ? 'คลิปที่ทำเองจาก Google Drive · AI เขียนแคปชัน + แฮชแท็ก · โพสต์ผ่าน TikTok Studio' : PLATFORMS.find((p) => p.key === platform)?.hint }}</span>
       <button v-if="platform !== 'tiktok'" class="text-sm text-brand-600 hover:underline ml-auto" @click="refresh()">↻ โหลดใหม่</button>
     </div>
 

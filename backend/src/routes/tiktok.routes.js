@@ -2,7 +2,7 @@ import { Router } from 'express';
 import prisma from '../config/prisma.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.middleware.js';
 import {
-  authUrl, checkState, cleanTags, connect, disconnect, fullCaption, runCycle, sendable, startSend, status, writeCaption,
+  authUrl, checkState, cleanTags, connect, disconnect, fullCaption, publishVia, runCycle, sendable, startSend, status, writeCaption,
 } from '../services/tiktok.service.js';
 
 // TikTok จาก Google Drive (หน้าแอดมิน /admin/social แท็บ TikTok) — แอดมินเท่านั้น
@@ -59,6 +59,9 @@ r.patch('/posts/:id', wrap(async (req) => {
   return view(await prisma.tiktokPost.update({ where: { id: row.id }, data }));
 }));
 r.post('/posts/:id/caption', wrap(async (req) => view(await writeCaption(req.params.id))));
-r.post('/posts/:id/send', wrap(async (req) => view(await startSend(req.params.id))));
+r.post('/posts/:id/send', wrap(async (req) => {
+  if (publishVia() !== 'api') throw new Error('โหมด TikTok Studio — อัปโหลดเองใน TikTok Studio แล้วกด "โพสต์แล้ว"');
+  return view(await startSend(req.params.id));
+}));
 
 export default r;
