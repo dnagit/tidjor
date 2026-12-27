@@ -284,6 +284,7 @@ const REVIEW_HP = {
   slug: 'review-harry-potter-hbo-series',
   movie: 224377,
   movieType: 'tv',
+  coverUrl: `${(process.env.SITE_URL || process.env.FRONTEND_URL || 'https://tid-jor.com').replace(/\/+$/, '')}/covers/harry-potter-review.jpg`,
   links: { s: ['tv', 224377], m1: ['movie', 671], m2: ['movie', 672] },
   title: 'รีวิวซีรีส์ Harry Potter ของ HBO สองตอนแรก นักวิจารณ์ว่าดีกว่าหนังไหม และดูที่ไหน',
   excerpt: 'รีวิวซีรีส์ Harry Potter ฉบับ HBO ไม่สปอยล์ รวมเสียงนักวิจารณ์หลังสองตอนแรก นักแสดงเป็นอย่างไร ตารางฉายตอนต่อไป และดูในไทยได้ที่ไหน',
