@@ -260,6 +260,7 @@ const HP_LIST = {
   topic: 'guide-harry-potter',
   slug: 'harry-potter-watch-order',
   cover: ['tv', 224377],
+  coverUrl: `${(process.env.SITE_URL || process.env.FRONTEND_URL || 'https://tid-jor.com').replace(/\/+$/, '')}/covers/harry-potter-watch-order.jpg`,
   title: 'ดู Harry Potter เรียงลำดับ หนัง 8 ภาค และซีรีส์ใหม่ของ HBO',
   excerpt: 'ลำดับดูแฮร์รี่ พอตเตอร์ครบทุกภาค พร้อมซีรีส์ใหม่ของ HBO ที่เริ่มฉาย 25 ธันวาคม 2569 ดูอะไรก่อนดี และถ้ามีเวลาน้อยควรเริ่มตรงไหน',
   intro: `ซีรีส์ Harry Potter ของ HBO เริ่มฉายเมื่อวันที่ 25 ธันวาคม 2569 และเล่าเรื่องใหม่ตั้งแต่ต้น ซีซั่นละหนึ่งเล่ม จึงดูได้เลยโดยไม่ต้องดูหนังมาก่อน
@@ -490,7 +491,7 @@ async function list(l) {
   }
   const cover = await getMovie(coverId, coverType);
   if (dry) return console.log(`จะสร้าง /lists/${data.slug} — ${data.title} (${src.length} เรื่อง)`);
-  const row = { ...data, items, coverUrl: cover.backdropUrl || cover.posterUrl, isAi: true };
+  const row = { ...data, items, coverUrl: data.coverUrl || cover.backdropUrl || cover.posterUrl, isAi: true };
   await prisma.topList.upsert({ where: { topic: data.topic }, create: row, update: row });
   console.log(`✅ /lists/${data.slug}`);
 }
