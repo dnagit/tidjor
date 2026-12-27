@@ -11,6 +11,9 @@ import { syncOne } from '../src/services/tmdbSync.service.js';
 
 const dry = process.argv.includes('--dry');
 const force = process.argv.includes('--force');
+// --only=slug หรือ topic (คั่นด้วย ,) ทำเฉพาะเรื่องที่ระบุ เช่น --force --only=review-harry-potter-hbo-series
+const only = process.argv.find((x) => x.startsWith('--only='))?.slice(7).split(',');
+const picked = (x) => !only || only.includes(x.slug) || only.includes(x.topic);
 
 // ---------- Avengers: Doomsday → /lists (ลำดับตามปีที่ฉาย) ----------
 const DOOMSDAY = {
@@ -263,7 +266,7 @@ const HP_LIST = {
 
 ถ้าอยากเทียบกับฉบับหนัง หรืออยากรู้ว่าเรื่องจะไปถึงไหน ไล่ดูหนัง 8 ภาคตามลำดับด้านล่างได้ หนังทั้งหมดยาวรวมกันราว 19 ชั่วโมงครึ่ง ภาคแรกกับซีซั่นแรกของซีรีส์มาจากหนังสือเล่มเดียวกัน คือ ศิลาอาถรรพ์ ถ้ามีเวลาน้อย ดูภาคแรกคู่กับซีรีส์ก็พอ
 
-คำแนะนำแต่ละเรื่องเล่าแค่จุดตั้งต้น ไม่เฉลยตอนจบ ส่วนใครอยากรู้ว่าซีรีส์ใหม่เป็นอย่างไร อ่าน [รีวิวซีรีส์ Harry Potter ของ HBO](/news/review-harry-potter-hbo-series)`,
+คำแนะนำแต่ละเรื่องเล่าแค่จุดตั้งต้น ไม่เฉลยตอนจบ ส่วนใครอยากรู้ว่าซีรีส์ใหม่เป็นอย่างไร อ่าน [รีวิวซีรีส์ Harry Potter ของ HBO](/news/review-harry-potter-hbo-series) และ [เทียบฉบับซีรีส์กับฉบับหนัง](/news/harry-potter-series-vs-movie)`,
   items: [
     ['movie', 671, 'เด็กชายที่โตมากับครอบครัวน้าซึ่งไม่เคยรักเขา ได้รู้ในวันเกิดอายุ 11 ปีว่าตัวเองเป็นพ่อมด และได้ไปเรียนที่ฮอกวอตส์ เป็นหนังสือเล่มเดียวกับที่ซีรีส์ซีซั่นแรกดัดแปลง ดูเทียบกันได้ว่าสองฉบับเล่าต่างกันตรงไหน'],
     ['movie', 672, 'ปีที่สองของแฮร์รี่ มีคนเตือนเขาไม่ให้กลับฮอกวอตส์ และนักเรียนในโรงเรียนเริ่มถูกทำร้ายอย่างลึกลับ เป็นหนังสือที่ HBO ต่ออายุให้ทำเป็นซีซั่นสองแล้ว'],
@@ -345,7 +348,7 @@ Variety ชมผู้พัฒนาซีรีส์ที่หาทาง
 
 ถ้าคุณรักหนังชุดเดิมจนไม่อยากเห็นใครมาแทน หรือไม่ชอบเรื่องที่เดินช้า อาจลองสองตอนแรกก่อนตัดสินใจ เพราะเสียงวิจารณ์ฝั่งลบส่วนใหญ่ไม่ได้บอกว่าซีรีส์ทำไม่ดี แต่บอกว่ามันไม่ได้ให้อะไรใหม่พอ
 
-ยังไม่เคยดูฉบับหนัง หรืออยากดูทวนก่อน ดู [ลำดับดู Harry Potter ครบ 8 ภาคและซีรีส์](/lists/harry-potter-watch-order) ได้เลย ดูแล้วคิดอย่างไร ให้คะแนนและเขียนรีวิวของคุณได้ที่หน้าซีรีส์ {s}`,
+อยากรู้ว่าซีรีส์ต่างจากหนังตรงไหน อ่าน [เทียบ Harry Potter ฉบับซีรีส์กับฉบับหนัง](/news/harry-potter-series-vs-movie) ยังไม่เคยดูฉบับหนัง หรืออยากดูทวนก่อน ดู [ลำดับดู Harry Potter ครบ 8 ภาคและซีรีส์](/lists/harry-potter-watch-order) ได้เลย ดูแล้วคิดอย่างไร ให้คะแนนและเขียนรีวิวของคุณได้ที่หน้าซีรีส์ {s}`,
   sources: [
     { name: 'TVLine: Harry Potter Season 1 Release Schedule', url: 'https://www.tvline.com/2331824/harry-potter-hbo-tv-series-release-date-season-1-schedule/' },
     { name: 'Gold Derby via Yahoo: critics on the Harry Potter series', url: 'https://www.yahoo.com/entertainment/tv/reviews/articles/harry-potter-series-casts-spectacular-183935017.html' },
@@ -353,6 +356,113 @@ Variety ชมผู้พัฒนาซีรีส์ที่หาทาง
     { name: 'Nation Thailand: Platform 9¾ at Hua Lamphong', url: 'https://www.nationthailand.com/life/entertainment/40074477' },
     { name: 'Wikipedia: Harry Potter (TV series)', url: 'https://en.wikipedia.org/wiki/Harry_Potter_(TV_series)' },
     { name: 'Rotten Tomatoes: Harry Potter and the Philosopher\'s Stone Season 1', url: 'https://www.rottentomatoes.com/tv/harry_potter_and_the_philosophers_stone/s01' },
+  ],
+};
+
+const VS_HP = {
+  slug: 'harry-potter-series-vs-movie',
+  movie: 224377,
+  movieType: 'tv',
+  coverUrl: `${(process.env.SITE_URL || process.env.FRONTEND_URL || 'https://tid-jor.com').replace(/\/+$/, '')}/covers/harry-potter-film-vs-series.jpg`,
+  links: { s: ['tv', 224377], m1: ['movie', 671] },
+  title: 'เทียบ Harry Potter ฉบับซีรีส์ HBO กับฉบับหนัง 2001 ต่างกันตรงไหนบ้าง',
+  excerpt: 'เทียบซีรีส์ Harry Potter ของ HBO กับหนังภาคแรกปี 2001 ทั้งนักแสดง ความยาว ทีมสร้าง คะแนน และฉากที่เปลี่ยนไปในสองตอนแรก อันไหนตรงหนังสือกว่า',
+  content: `ซีรีส์ {s} ของ HBO กับหนัง {m1} ปี 2001 เล่าเรื่องจากหนังสือเล่มเดียวกัน แต่ห่างกัน 25 ปี และมีเวลาเล่าต่างกันมาก หนังมีสองชั่วโมงครึ่ง ส่วนซีรีส์มีแปดตอน ตอนละราวหนึ่งชั่วโมง
+
+บทความนี้เทียบสองฉบับให้ดูว่าต่างกันตรงไหน เรียบเรียงจากข้อมูลของสื่อต่างประเทศ ไม่ใช่ความเห็นจากการดูเอง มีพูดถึงฉากในสองตอนแรกของซีรีส์และในหนังภาคแรก ซึ่งเป็นช่วงต้นของหนังสือเล่มแรก แต่ไม่เล่าถึงตอนที่ยังไม่ฉาย
+
+## ภาพรวม เทียบกันชัด ๆ
+
+ความยาว
+หนัง: 152 นาที
+ซีรีส์: 8 ตอน ตอนละราว 61 ถึง 63 นาที ฉายจบวันที่ 7 กุมภาพันธ์ 2570
+
+ผู้กำกับและผู้เขียนบท
+หนัง: Chris Columbus กำกับ Steve Kloves เขียนบท
+ซีรีส์: Francesca Gardiner เป็นผู้พัฒนาและเขียนบทตอนแรก Mark Mylod กำกับตอนแรก
+
+ดนตรี
+หนัง: John Williams
+ซีรีส์: Hans Zimmer
+
+สถานที่ถ่ายทำ
+ทั้งสองฉบับถ่ายทำที่สตูดิโอ Leavesden ในอังกฤษ
+
+คะแนนนักวิจารณ์บน Rotten Tomatoes
+หนัง: 80%
+ซีรีส์: ราว 81 ถึง 83% หลังสองตอนแรก ณ วันที่ 27 ธันวาคม 2569
+
+คะแนนผู้ชมบน Rotten Tomatoes
+หนัง: 82%
+ซีรีส์: เปิดตัวที่ 48% แล้วขยับขึ้นมาราว 75% ช่วงวันแรก ๆ
+
+ตัวเลขซีรีส์ยังเปลี่ยนได้อีกมาก เพราะเพิ่งฉายไปสองตอน ส่วนหนังภาคแรกทำรายได้ทั่วโลกราว 1,000 ล้านดอลลาร์ เมื่อรวมการฉายซ้ำ
+
+## นักแสดง ใครเล่นเป็นใคร
+
+ชื่อแรกคือนักแสดงในหนัง ชื่อหลังคือนักแสดงในซีรีส์
+
+แฮร์รี่: Daniel Radcliffe และ Dominic McLaughlin
+รอน: Rupert Grint และ Alastair Stout
+เฮอร์ไมโอนี่: Emma Watson และ Arabella Stanton
+ดัมเบิลดอร์: Richard Harris และ John Lithgow
+สเนป: Alan Rickman และ Paapa Essiedu
+แฮกริด: Robbie Coltrane และ Nick Frost
+มักกอนนากัล: Maggie Smith และ Janet McTeer
+เดรโก มัลฟอย: Tom Felton และ Lox Pratt
+ควีเรลล์: Ian Hart และ Luke Thallon
+เวอร์นอน เดอร์สลีย์: Richard Griffiths และ Daniel Rigby
+เพทูเนีย เดอร์สลีย์: Fiona Shaw และ Bel Powley
+ฟิลช์: David Bradley และ Paul Whitehouse
+เนวิลล์: Matthew Lewis และ Rory Wilmot
+
+มีคนหนึ่งที่อยู่ทั้งสองฉบับ คือ Warwick Davis ผู้รับบทศาสตราจารย์ฟลิตวิก ทั้งในหนังชุดเดิมและในซีรีส์
+
+เรื่องนักแสดงเป็นจุดที่ถูกเทียบมากที่สุด The Guardian มองว่าแฮร์รี่ของ McLaughlin มีอารมณ์ขันมากกว่าเวอร์ชันของ Radcliffe ส่วนแฟนที่ผูกพันกับนักแสดงชุดเดิมยังต้องใช้เวลาปรับตัว ซึ่งเห็นได้จากคะแนนผู้ชมที่แกว่งในช่วงแรก
+
+## จังหวะการเล่า ต่างกันมากที่สุด
+
+สองตอนแรกของซีรีส์ยาวรวมกันราวสองชั่วโมง แต่เพิ่งพาแฮร์รี่ไปถึงห้องนั่งเล่นของบ้านกริฟฟินดอร์ ช่วงเดียวกันนี้ในหนังใช้เวลาไม่ถึงครึ่งเรื่อง
+
+เวลาที่เพิ่มขึ้นถูกใช้กับรายละเอียดในหนังสือที่หนังตัดไป คนที่อ่านหนังสือมาจะเจอฉากที่คุ้นเคยเยอะขึ้น แต่ New York Post ก็เตือนว่าคนดูทั่วไปอาจรู้สึกว่าเรื่องเดินช้า
+
+## ฉากที่ซีรีส์เติมกลับมาจากหนังสือ
+
+Forbes รวบรวมความต่างในสองตอนแรกไว้ 18 จุด จุดที่น่าสนใจที่สุดคือรายละเอียดจากหนังสือที่หนังไม่ได้ใส่
+
+- วันทำงานของลุงเวอร์นอน ในวันที่โลกเวทมนตร์ฉลองกันทั่วเมือง ซึ่งเป็นบทแรกของหนังสือ
+- ฉากที่แฮร์รี่หนีแก๊งของดัดลีย์แล้วไปโผล่บนหลังคาโรงเรียน และผมที่งอกกลับมาหลังถูกป้าเพทูเนียตัด
+- ครอบครัวเดอร์สลีย์หนีจดหมายจากฮอกวอตส์หนักกว่าในหนัง ทั้งไปพักโรงแรม และไปหลบในกระท่อมกลางทะเล
+- ศาสตราจารย์ควีเรลล์ยังไม่ได้โพกผ้าตอนเจอแฮร์รี่ครั้งแรกที่ร้านหม้อใหญ่รั่ว แบบเดียวกับในหนังสือ
+- แฮร์รี่เจอเดรโกครั้งแรกที่ร้านตัดชุดของมาดามมัลกิน ไม่ใช่ที่ฮอกวอตส์
+- แฮร์รี่ตั้งชื่อเฮดวิกจากหนังสือประวัติศาสตร์เวทมนตร์ และกลับไปอยู่บ้านเดอร์สลีย์จนจบปิดเทอมก่อนขึ้นรถไฟ
+- คำกล่าวต้อนรับสี่คำแปลก ๆ ของดัมเบิลดอร์ในงานเลี้ยง ที่หนังตัดออก
+- ฝาแฝดพาราวตีและปัทมาแยกกันไปอยู่บ้านกริฟฟินดอร์และเรเวนคลอ ตามหนังสือ ในหนังทั้งคู่อยู่กริฟฟินดอร์
+
+## ฉากที่ซีรีส์เปลี่ยนหรือเพิ่มเอง
+
+บางอย่างไม่ได้มาจากเล่มแรกโดยตรง แต่ซีรีส์เลือกเล่าเพิ่ม
+
+- หนังเปิดเรื่องด้วยดัมเบิลดอร์ มักกอนนากัล และแฮกริดนำแฮร์รี่ตอนเป็นทารกมาฝากไว้ที่บ้านเดอร์สลีย์ ส่วนซีรีส์เปิดด้วยคืนวันฮาโลวีนปี 1981 ที่โวลเดอมอร์บุกบ้านพ่อแม่ของแฮร์รี่ ซึ่ง Forbes ระบุว่าอิงจากหนังสือเล่มสุดท้าย
+- ซีรีส์ให้เห็นรอนและเฮอร์ไมโอนี่ได้รับจดหมายที่บ้าน และมักกอนนากัลไปพบพ่อแม่ของเฮอร์ไมโอนี่
+- งูที่สวนสัตว์คุยกับแฮร์รี่มากกว่าในหนัง
+- เค้กวันเกิดที่แฮกริดทำให้สะกดถูกแล้ว ไม่ใช่ Happee Birthdae แบบในหนัง
+- ในหนัง แฮกริดซื้อนกฮูกโตเต็มวัยมาให้ ส่วนในซีรีส์ แฮร์รี่เลือกเฮดวิกเองตั้งแต่ยังเป็นลูกนก
+- สเนปในหนังนั่งอยู่ที่โต๊ะอาจารย์ตั้งแต่ต้น ส่วนซีรีส์ให้เขาเดินลงมาจากระเบียงกลางงานเลี้ยง เป็นการเปิดตัวที่ตั้งใจให้จำได้
+
+## สรุป ฉบับไหนเหมาะกับใคร
+
+ฉบับหนังกระชับ ดูจบได้ในคืนเดียว มีนักแสดงชุดที่คนทั้งโลกจดจำ และเพลงธีมของ John Williams ที่กลายเป็นเสียงของเรื่องนี้ไปแล้ว เหมาะกับคนที่อยากได้ความรู้สึกเดิม หรือพาเด็กดูเป็นครั้งแรกโดยไม่ต้องรอตอนต่อไป
+
+ฉบับซีรีส์ละเอียดกว่าและใกล้หนังสือกว่า จากข้อมูลสองตอนแรก ซีรีส์เติมฉากที่แฟนหนังสือเคยเสียดายกลับมาเยอะ และกล้าเปลี่ยนบางจุดเพื่อให้เป็นของตัวเอง แลกกับจังหวะที่ช้ากว่า เหมาะกับคนที่อ่านหนังสือมาและอยากเห็นรายละเอียดบนจอ
+
+ยังไม่ต้องรีบตัดสินว่าฉบับไหนดีกว่า เพราะซีรีส์เพิ่งฉายไปสองตอนจากแปด อ่านเสียงนักวิจารณ์เพิ่มได้ที่ [รีวิวซีรีส์ Harry Potter ของ HBO](/news/review-harry-potter-hbo-series) และถ้าอยากไล่ดูหนังครบทุกภาค ดู [ลำดับดู Harry Potter](/lists/harry-potter-watch-order) ได้เลย ดูแล้วชอบฉบับไหนมากกว่า ให้คะแนนได้ทั้งที่หน้าหนัง {m1} และหน้าซีรีส์ {s}`,
+  sources: [
+    { name: "Forbes via Yahoo: 'Harry Potter' TV Series Vs. Movie, the 18 biggest changes", url: 'https://www.yahoo.com/entertainment/tv/articles/harry-potter-tv-series-vs-151508241.html' },
+    { name: 'CBR: Harry Potter Season 1 Rotten Tomatoes score', url: 'https://www.cbr.com/hbo-harry-potter-season-1-rotten-tomatoes-score/' },
+    { name: 'Gold Derby via Yahoo: critics on the Harry Potter series', url: 'https://www.yahoo.com/entertainment/tv/reviews/articles/harry-potter-series-casts-spectacular-183935017.html' },
+    { name: 'Wikipedia: Harry Potter (TV series)', url: 'https://en.wikipedia.org/wiki/Harry_Potter_(TV_series)' },
+    { name: "TMDB: Harry Potter and the Philosopher's Stone (2001)", url: 'https://www.themoviedb.org/movie/671' },
   ],
 };
 
@@ -397,15 +507,15 @@ async function article(a) {
   if (/\{\w+\}/.test(content)) throw new Error(`${a.slug}: มีลิงก์ที่ยังไม่ได้แทนค่า`);
   const row = {
     slug: a.slug, title: a.title, excerpt: a.excerpt, content, sources: a.sources,
-    coverUrl: movie.backdropUrl || movie.posterUrl, movieId: movie.id, isAi: true,
+    coverUrl: a.coverUrl || movie.backdropUrl || movie.posterUrl, movieId: movie.id, isAi: true,
   };
   await prisma.newsArticle.upsert({ where: { slug: a.slug }, create: row, update: row });
   console.log(`✅ /news/${a.slug} (${content.length} ตัวอักษร)`);
 }
 
 try {
-  for (const l of [DOOMSDAY, HP_LIST]) await list(l);
-  for (const a of [DUNE, REVIEW_DUNE, REVIEW_DOOMSDAY, REVIEW_HP]) await article(a);
+  for (const l of [DOOMSDAY, HP_LIST].filter(picked)) await list(l);
+  for (const a of [DUNE, REVIEW_DUNE, REVIEW_DOOMSDAY, REVIEW_HP, VS_HP].filter(picked)) await article(a);
 } catch (err) {
   console.error(`❌ ${err.message}`);
   process.exitCode = 1;
