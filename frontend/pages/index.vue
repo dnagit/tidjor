@@ -88,6 +88,7 @@ const QUICK = [
 
 <template>
   <div>
+    <RewardsPopup />
     <!-- Hero -->
     <section>
       <!-- รูปแรกที่เห็น (LCP): WebP + ขนาดตามจอ + โหลดก่อน + จองพื้นที่กันหน้ากระโดด -->
