@@ -158,6 +158,10 @@ model Movie {
   nextEpisodeNo Int?
   lastEpisodeAt DateTime? @db.Date
   scheduleAt    DateTime? // ตรวจตารางล่าสุดเมื่อไหร่
+  // เรื่องย่อรายตอนของซีซั่นล่าสุด (episodes.service — ซีรีส์ที่กำลังออน/เพิ่งออน) → หน้า /series/:slug/episodes
+  // { season, list: [{ n, name, airDate, overview, ai, src }] } · ai=true = แปลจากเรื่องย่อตอนภาษาอังกฤษของ TMDB · src = ต้นฉบับ (กันแปลซ้ำ)
+  episodes   Json?
+  episodesAt DateTime?
   status           MovieStatus @default(RELEASED)
   originalLanguage String? // th, en, jp, ko
   countries        String[] // ["TH", "US"]

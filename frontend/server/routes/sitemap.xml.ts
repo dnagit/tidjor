@@ -3,7 +3,7 @@ import { CALENDAR_LANGS, CALENDAR_OFFSETS, calendarPath, monthKey } from '../../
 import { DAYS } from '../../utils/schedule';
 
 // /sitemap.xml — หน้าหลัก + ข่าว + หน้าหนัง (/movies) และซีรีส์ (/series) ทุกเรื่อง (ดึง slug ทั้งหมดจาก /api/movies/sitemap ครั้งเดียว)
-interface SitemapItem { slug: string; mediaType: 'movie' | 'tv'; updatedAt: string }
+interface SitemapItem { slug: string; mediaType: 'movie' | 'tv'; updatedAt: string; episodes?: boolean }
 
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig(event);
@@ -65,6 +65,8 @@ export default defineEventHandler(async (event) => {
         priority: '0.7',
         lastmod: m.updatedAt?.slice(0, 10),
       });
+      // เรื่องย่อรายตอน (มีอย่างน้อย 2 ตอน)
+      if (m.episodes) urls.push({ loc: `${site}/series/${encodeURIComponent(m.slug)}/episodes`, priority: '0.7', lastmod: m.updatedAt?.slice(0, 10) });
     }
     const news = await $fetch<{ items: { slug: string; updatedAt: string }[] }>(`${api}/api/news/sitemap`);
     for (const n of news.items) {

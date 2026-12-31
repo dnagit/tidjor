@@ -259,6 +259,11 @@ const facts = [
 ].filter((f) => f.value);
 const showFullOverview = ref(false);
 const showFullSynopsis = ref(false);
+// เรื่องย่อรายตอน: 3 ตอนล่าสุดที่มีเรื่องย่อ (ใหม่สุดก่อน) + ตอนถัดไป → หน้าเต็ม /series/:slug/episodes
+const todayStr = new Date().toISOString().slice(0, 10);
+const epList: any[] = isTv ? (m.episodes?.list || []) : [];
+const epLatest = epList.filter((e) => e.overview && e.airDate && e.airDate <= todayStr).slice(-3).reverse();
+const epNext = epList.find((e) => e.airDate && e.airDate > todayStr);
 const synopsisParas = computed(() => (m.synopsis || '').split(/\n\s*\n/).map((x: string) => x.trim()).filter(Boolean));
 function scrollTo(id: string) { document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
 // ช่องให้คะแนนมี 2 จุด (มือถือ/เดสก์ท็อป) → เลื่อนไปจุดที่มองเห็น
@@ -421,6 +426,22 @@ function scrollToRate() { scrollTo(document.getElementById('rate')?.offsetParent
         </section>
 
         <div class="lg:hidden"><WatchProviders :providers="m.watchProviders" :title="m.titleTh || m.title" :is-tv="isTv" /></div>
+
+        <!-- เรื่องย่อรายตอน (ซีรีส์ที่กำลังออน/เพิ่งออน) -->
+        <section v-if="epLatest.length" id="episodes" class="scroll-mt-28">
+          <div class="flex items-baseline justify-between gap-3 mb-3">
+            <h2 class="text-lg md:text-xl font-bold">เรื่องย่อรายตอน<span v-if="(m.numberOfSeasons || 1) > 1"> ซีซั่น {{ m.episodes.season }}</span></h2>
+            <NuxtLink :to="`${canonicalPath}/episodes`" class="text-sm text-brand-600 shrink-0">ดูทุกตอน →</NuxtLink>
+          </div>
+          <p v-if="epNext" class="text-sm text-gray-600 mb-3">ตอนต่อไป <strong class="text-gray-800">EP.{{ epNext.n }}</strong> ออน {{ thaiDate(epNext.airDate) }}</p>
+          <ul class="space-y-3">
+            <li v-for="e in epLatest" :key="e.n" class="card p-4">
+              <NuxtLink :to="`${canonicalPath}/episodes#ep-${e.n}`" class="font-semibold hover:text-brand-600">ตอนที่ {{ e.n }}<span v-if="e.name" class="text-gray-600 font-normal"> · {{ e.name }}</span></NuxtLink>
+              <p class="text-gray-700 text-sm leading-relaxed mt-1 line-clamp-3">{{ e.overview }}</p>
+              <p v-if="e.ai" class="text-xs text-gray-500 mt-1">✨ แปลโดย AI จาก TMDB</p>
+            </li>
+          </ul>
+        </section>
 
 
         <ClipRow :clips="clips?.items || []" />

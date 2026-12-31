@@ -13,6 +13,7 @@ Disallow: /auth
 Disallow: /watchlist
 
 Sitemap: ${site}/sitemap.xml
+Sitemap: ${site}/video-sitemap.xml
 `;
 
   setHeader(event, 'Content-Type', 'text/plain; charset=utf-8');

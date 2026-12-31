@@ -24,6 +24,31 @@ export async function list(req, res, next) {
   } catch (err) { next(err); }
 }
 
+// GET /api/clips/sitemap — คลิปทั้งหมดสำหรับ video sitemap
+export async function sitemap(req, res, next) {
+  try {
+    const items = await prisma.clip.findMany({ where: { isPublished: true }, orderBy: { publishedAt: 'desc' }, take: 5000, select: publicSelect });
+    res.set('Cache-Control', 'public, max-age=3600');
+    res.json({ items });
+  } catch (err) { next(err); }
+}
+
+// GET /api/clips/:id — หน้าคลิปเดี่ยว /clips/:id (+ คลิปอื่น ๆ ของเรื่องเดียวกัน/ล่าสุด)
+export async function getOne(req, res, next) {
+  try {
+    const clip = await prisma.clip.findFirst({ where: { id: req.params.id, isPublished: true }, select: { ...publicSelect, movieId: true, news: { select: { slug: true, title: true } } } });
+    if (!clip) return res.status(404).json({ error: 'not_found' });
+    // เรื่องเดียวกันก่อน แล้วค่อยคลิปล่าสุด
+    const base = { isPublished: true, id: { not: clip.id } };
+    const [same, latest] = await Promise.all([
+      clip.movieId ? prisma.clip.findMany({ where: { ...base, movieId: clip.movieId }, orderBy: { publishedAt: 'desc' }, take: 10, select: publicSelect }) : [],
+      prisma.clip.findMany({ where: base, orderBy: { publishedAt: 'desc' }, take: 10, select: publicSelect }),
+    ]);
+    const more = [...new Map([...same, ...latest].map((c) => [c.id, c])).values()];
+    res.json({ ...clip, more: more.slice(0, 10) });
+  } catch (err) { next(err); }
+}
+
 // ===== Admin / Moderator =====
 export async function adminList(req, res, next) {
   try {

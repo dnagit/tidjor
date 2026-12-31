@@ -338,7 +338,11 @@ export async function countSitemapMovies() {
 export async function sitemap(req, res, next) {
   try {
     const items = await prisma.$queryRaw`
-      SELECT m.slug, m."mediaType", m."updatedAt"
+      SELECT m.slug, m."mediaType", m."updatedAt",
+        -- มีเรื่องย่อรายตอนอย่างน้อย 2 ตอน → ใส่หน้า /series/:slug/episodes ใน sitemap ด้วย
+        (m."mediaType" = 'tv' AND m.episodes IS NOT NULL AND (
+          SELECT count(*) FROM jsonb_array_elements(coalesce(m.episodes->'list', '[]'::jsonb)) e WHERE e->>'overview' IS NOT NULL
+        ) >= 2) AS episodes
       FROM "Movie" m
       WHERE ${sitemapWhereSql()}
       ORDER BY m."releaseDate" DESC NULLS LAST`;
@@ -372,6 +376,9 @@ export async function getBySlug(req, res, next) {
     movie.cast = cast;
     movie.watchProviders = hasProviders(providers) ? providers : null;
     delete movie.watchProvidersAt;
+    // เรื่องย่อรายตอน: ไม่ส่งต้นฉบับภาษาอังกฤษ (src) ใช้แค่กันแปลซ้ำ
+    if (movie.episodes?.list) movie.episodes = { season: movie.episodes.season, list: movie.episodes.list.map(({ src, ...e }) => e) };
+    delete movie.episodesAt;
 
     // Top reviews
     const reviews = await prisma.review.findMany({

@@ -8,6 +8,7 @@ import { englishTitles } from '../src/services/titleEn.service.js';
 import { refreshChanged, refreshStale } from '../src/services/tmdbRefresh.service.js';
 import { buildSearchAliases } from '../src/services/searchAliases.service.js';
 import { syncAirSchedule } from '../src/services/airSchedule.service.js';
+import { syncEpisodes } from '../src/services/episodes.service.js';
 
 // ============================================================
 // CLI runner
@@ -26,6 +27,7 @@ import { syncAirSchedule } from '../src/services/airSchedule.service.js';
 //   node scripts/syncTmdb.js synopsis --slug a,b --dry   # เฉพาะเรื่อง / ทดลองไม่บันทึก
 //   node scripts/syncTmdb.js synopsis 300 --soon         # เฉพาะเรื่องใกล้ฉาย/เพิ่งฉาย (ฉายใน 90 วัน หรือเพิ่งฉาย 30 วัน)
 //   node scripts/syncTmdb.js synopsis 300 --soon --list  # ดูรายชื่อก่อน ไม่เรียก AI ไม่เสียเงิน
+//   node scripts/syncTmdb.js episodes [จำนวน=400]       # เรื่องย่อรายตอน ซีรีส์ที่กำลังออน (--slug a,b เฉพาะเรื่อง)
 //   node scripts/syncTmdb.js titles 5000      # ชื่อที่ไม่ใช่ไทย/อังกฤษ → ชื่ออังกฤษ (TMDB ก่อน ไม่มีค่อย AI แปล) (cron ทำวันละ 300)
 //   node scripts/syncTmdb.js reslug           # เปลี่ยน URL ตัวเลข (tv-2026-tv-123) เป็นชื่อเรื่อง เมื่อ TMDB มีชื่อละตินแล้ว (cron ทำทุกวัน)
 //   node scripts/syncTmdb.js refresh 3         # อัปเดตเรื่องที่ TMDB แจ้งว่าเปลี่ยนใน 3 วัน (cron ทำทุกวัน)
@@ -95,6 +97,11 @@ async function main() {
     case 'schedule':
       await syncAirSchedule({ limit: Number(pagesArg) || 1500 });
       break;
+    case 'episodes': {
+      const i = process.argv.indexOf('--slug');
+      await syncEpisodes({ limit: Number(pagesArg) || 400, slug: i > 0 ? process.argv[i + 1] : '' });
+      break;
+    }
     case 'ratings':
       await refreshTmdbRatings({ limit: Number(pagesArg) || 1000 });
       break;
@@ -102,7 +109,7 @@ async function main() {
       await buildSearchAliases({ limit: Number(pagesArg) || 1000 });
       break;
     default:
-      console.error(`คำสั่งไม่ถูกต้อง: "${cmd}" — ใช้ได้: movies | tv | tv-discover | tv-recent | movies-recent | recent | overviews | titles | reslug | refresh | refresh-stale | schedule | ratings | aliases | all`);
+      console.error(`คำสั่งไม่ถูกต้อง: "${cmd}" — ใช้ได้: movies | tv | tv-discover | tv-recent | movies-recent | recent | overviews | titles | reslug | refresh | refresh-stale | schedule | episodes | ratings | aliases | all`);
       process.exitCode = 1;
   }
   // เรื่องที่เพิ่งดึงมา → ชื่อเรียกอื่น (ชื่ออังกฤษ/ไทยทางการ) ให้ค้นหาเจอทันที ไม่ต้องรอ cron 08:00
