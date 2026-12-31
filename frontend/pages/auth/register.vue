@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import { safeNext } from '~/stores/auth';
 const auth = useAuthStore();
+const route = useRoute();
+const next = safeNext(route.query.next);
 const email = ref('');
 const password = ref('');
 const displayName = ref('');
@@ -12,7 +15,7 @@ async function submit() {
   try {
     await auth.register(email.value, password.value, displayName.value);
     track('sign_up', { method: 'email' });
-    await navigateTo('/');
+    await navigateTo(next || '/');
   } catch (e: any) {
     errorMsg.value = e?.data?.error === 'email_taken'
       ? 'อีเมลนี้มีผู้ใช้งานแล้ว'
@@ -41,7 +44,7 @@ useSeoMeta({ title: 'สมัครสมาชิก', robots: 'noindex' });
 
       <p class="text-center mt-6 text-sm text-gray-600">
         มีบัญชีแล้ว?
-        <NuxtLink to="/auth/login" class="text-brand-600 font-medium">เข้าสู่ระบบ</NuxtLink>
+        <NuxtLink :to="next ? `/auth/login?next=${encodeURIComponent(next)}` : '/auth/login'" class="text-brand-600 font-medium">เข้าสู่ระบบ</NuxtLink>
       </p>
     </div>
   </div>

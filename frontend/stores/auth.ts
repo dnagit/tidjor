@@ -113,7 +113,15 @@ export const useAuthStore = defineStore('auth', {
 
     loginWithProvider(provider: 'google' | 'facebook' | 'line') {
       const config = useRuntimeConfig();
+      // จำหน้าที่จะกลับไปหลังเข้าสู่ระบบ (OAuth เด้งกลับมาที่ /auth/callback ซึ่งไม่รู้ ?next=)
+      const next = safeNext(new URLSearchParams(window.location.search).get('next'));
+      if (next) localStorage.setItem('tj_next', next); else localStorage.removeItem('tj_next');
       window.location.href = `${config.public.apiBase}/api/auth/${provider}`;
     },
   },
 });
+
+// ปลายทางหลังเข้าสู่ระบบ: ต้องเป็น path ในเว็บเท่านั้น (กัน open redirect เช่น //evil.com)
+export function safeNext(v: unknown): string | null {
+  return typeof v === 'string' && v.startsWith('/') && !v.startsWith('//') && !v.startsWith('/\\') ? v : null;
+}

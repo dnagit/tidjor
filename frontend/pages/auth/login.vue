@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { safeNext } from '~/stores/auth';
 const auth = useAuthStore();
 const route = useRoute();
 
@@ -13,7 +14,7 @@ async function submit() {
   try {
     await auth.login(email.value, password.value);
     track('login', { method: 'email' });
-    await navigateTo((route.query.next as string) || '/');
+    await navigateTo(safeNext(route.query.next) || '/');
   } catch (e: any) {
     errorMsg.value = e?.data?.error === 'invalid_credentials'
       ? 'อีเมลหรือรหัสผ่านไม่ถูกต้อง'
@@ -61,7 +62,7 @@ useSeoMeta({ title: 'เข้าสู่ระบบ', robots: 'noindex' });
 
       <p class="text-center mt-6 text-sm text-gray-600">
         ยังไม่มีบัญชี?
-        <NuxtLink to="/auth/register" class="text-brand-600 font-medium">สมัครสมาชิก</NuxtLink>
+        <NuxtLink :to="safeNext(route.query.next) ? `/auth/register?next=${encodeURIComponent(safeNext(route.query.next)!)}` : '/auth/register'" class="text-brand-600 font-medium">สมัครสมาชิก</NuxtLink>
       </p>
     </div>
   </div>

@@ -12,6 +12,7 @@ import { fileURLToPath } from 'url';
 //   node scripts/gsc.js daily [วัน=28]       # รายวัน
 //   node scripts/gsc.js queries [วัน=28]     # คำค้น 30 อันดับแรก
 //   node scripts/gsc.js pages [วัน=28]       # หน้า 30 อันดับแรก
+//   node scripts/gsc.js ideas                # ไอเดียคอนเทนต์: คำค้นมาแรง 7 วัน + คนเห็นเยอะแต่คลิกน้อย (อันดับ 4-20)
 //   node scripts/gsc.js sitemaps             # sitemap ที่ส่ง + จำนวน URL / error
 //   node scripts/gsc.js inspect <url>        # สถานะการจัดทำดัชนีของหน้านั้น
 //   node scripts/gsc.js sample [จำนวน=20]    # สุ่มหน้าใน sitemap มาตรวจสถานะดัชนี (ประมาณสัดส่วนที่ติด)
@@ -208,6 +209,29 @@ async function main() {
         const robots = (html.match(/<meta name="robots" content="([^"]*)"/) || [])[1] || '-';
         console.log(`${n(r.a)}→${n(r.b)} (คลิก ${r.ca.toFixed(1)}→${r.cb.toFixed(1)})\t${res?.status || 'ERR'}\t${robots}\t${r.url}`);
       }
+      break;
+    }
+    case 'ideas': {
+      // ไอเดียคอนเทนต์: (1) คำค้นที่มาแรง 7 วันล่าสุด เทียบ 7 วันก่อนหน้า (2) คำค้นที่คนเห็นเยอะแต่คลิกน้อย อันดับ 4-20 (ต่อยอดหน้าเดิม)
+      const range = (from, to) => api('POST', `https://www.googleapis.com/webmasters/v3/sites/${site}/searchAnalytics/query`,
+        { startDate: ymd(from), endDate: ymd(to), dimensions: ['query'], rowLimit: 5000, dataState: 'all' });
+      const [now, prev, month] = await Promise.all([
+        range(9, 2), range(16, 9),
+        api('POST', `https://www.googleapis.com/webmasters/v3/sites/${site}/searchAnalytics/query`,
+          { startDate: ymd(30), endDate: ymd(2), dimensions: ['query', 'page'], rowLimit: 5000, dataState: 'all' }),
+      ]);
+      const before = new Map((prev.rows || []).map((r) => [r.keys[0], r.impressions]));
+      const rising = (now.rows || []).map((r) => ({ q: r.keys[0], now: r.impressions, was: before.get(r.keys[0]) || 0, pos: r.position, clicks: r.clicks }))
+        .filter((r) => r.now >= Number(process.env.MIN || 15) && r.now >= r.was * 2)
+        .sort((a, b) => (b.now - b.was) - (a.now - a.was)).slice(0, Number(process.env.TOP || 25));
+      console.log('🔥 คำค้นมาแรง (แสดงผล 7 วันล่าสุด เทียบ 7 วันก่อน)');
+      console.log('ก่อน→ตอนนี้	คลิก	อันดับ	คำค้น');
+      for (const r of rising) console.log(`${n(r.was)}→${n(r.now)}	${n(r.clicks)}	${r.pos.toFixed(1)}	${r.q}`);
+      const chance = (month.rows || []).filter((r) => r.impressions >= Number(process.env.MIN_IMP || 50) && r.position >= 4 && r.position <= 20 && r.ctr < 0.05)
+        .sort((a, b) => b.impressions - a.impressions).slice(0, Number(process.env.TOP || 25));
+      console.log('\n📈 คนเห็นเยอะแต่คลิกน้อย อันดับ 4-20 (30 วัน) — ปรับ/ต่อยอดหน้าเดิมให้ขึ้นหน้าแรก');
+      console.log('แสดงผล	คลิก	อันดับ	คำค้น	หน้า');
+      for (const r of chance) console.log(`${n(r.impressions)}	${n(r.clicks)}	${r.position.toFixed(1)}	${r.keys[0]}	${r.keys[1].replace(/^https?:\/\/[^/]+/, '')}`);
       break;
     }
     case 'daily': {

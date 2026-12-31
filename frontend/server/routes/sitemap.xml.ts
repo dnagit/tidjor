@@ -22,6 +22,7 @@ export default defineEventHandler(async (event) => {
     { loc: `${site}/news`, priority: '0.7' },
     { loc: `${site}/upcoming`, priority: '0.8' },
     { loc: `${site}/lists`, priority: '0.7' },
+    { loc: `${site}/best-2026`, priority: '0.8' },
     { loc: `${site}/clips`, priority: '0.6' },
     { loc: `${site}/contact`, priority: '0.3' },
     { loc: `${site}/advertise`, priority: '0.3' },
