@@ -47,8 +47,8 @@ useHead({
   link: [{
     rel: 'preload',
     as: 'image',
-    href: '/banner.webp',
-    imagesrcset: '/banner-960.webp 960w, /banner-1280.webp 1280w, /banner.webp 1942w',
+    href: '/banner.webp?v=2',
+    imagesrcset: '/banner-960.webp?v=2 960w, /banner-1280.webp?v=2 1280w, /banner.webp?v=2 1942w',
     imagesizes: '100vw',
     fetchpriority: 'high',
   }],
@@ -93,12 +93,12 @@ const QUICK = [
     <section>
       <!-- รูปแรกที่เห็น (LCP): WebP + ขนาดตามจอ + โหลดก่อน + จองพื้นที่กันหน้ากระโดด -->
       <img
-        src="/banner.webp"
-        srcset="/banner-960.webp 960w, /banner-1280.webp 1280w, /banner.webp 1942w"
+        src="/banner.webp?v=2"
+        srcset="/banner-960.webp?v=2 960w, /banner-1280.webp?v=2 1280w, /banner.webp?v=2 1942w"
         sizes="100vw"
         width="1942"
         height="809"
-        alt="ติดจอ — รีวิวหนังและซีรีส์โดยคนไทย"
+        alt="ติดจอ — คืนนี้ดูอะไรดี? รีวิวหนัง ซีรีส์ และบอกว่าดูได้ที่ไหน"
         fetchpriority="high"
         class="w-full h-auto"
       />
