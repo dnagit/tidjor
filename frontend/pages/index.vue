@@ -49,7 +49,7 @@ useHead({
     as: 'image',
     href: '/banner.webp?v=2',
     imagesrcset: '/banner-960.webp?v=2 960w, /banner-1280.webp?v=2 1280w, /banner.webp?v=2 1942w',
-    imagesizes: '100vw',
+    imagesizes: '(min-width: 1024px) 992px, 100vw',
     fetchpriority: 'high',
   }],
 });
@@ -90,17 +90,18 @@ const QUICK = [
   <div>
     <RewardsPopup />
     <!-- Hero -->
-    <section>
+    <!-- ไม่เต็มจอบนจอใหญ่ (กว้างสุด 1024px) ไม่งั้นสูงเกินครึ่งจอ -->
+    <section class="max-w-5xl mx-auto md:px-4 md:pt-4">
       <!-- รูปแรกที่เห็น (LCP): WebP + ขนาดตามจอ + โหลดก่อน + จองพื้นที่กันหน้ากระโดด -->
       <img
         src="/banner.webp?v=2"
         srcset="/banner-960.webp?v=2 960w, /banner-1280.webp?v=2 1280w, /banner.webp?v=2 1942w"
-        sizes="100vw"
+        sizes="(min-width: 1024px) 992px, 100vw"
         width="1942"
         height="809"
         alt="ติดจอ — คืนนี้ดูอะไรดี? รีวิวหนัง ซีรีส์ และบอกว่าดูได้ที่ไหน"
         fetchpriority="high"
-        class="w-full h-auto"
+        class="w-full h-auto md:rounded-2xl"
       />
     </section>
 
