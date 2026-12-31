@@ -8,7 +8,8 @@ const props = withDefaults(defineProps<{
   size?: 'sm' | 'md' | 'lg';
   fluid?: boolean;
   showValue?: boolean;
-}>(), { max: 10, readonly: false, size: 'md', fluid: false, showValue: true });
+  dark?: boolean; // บนพื้นมืด (ส่วนหัวหน้าเรื่อง) ดาวว่างใช้สีขาวจาง
+}>(), { max: 10, readonly: false, size: 'md', fluid: false, showValue: true, dark: false });
 
 const emit = defineEmits<{ (e: 'update:modelValue', v: number): void }>();
 const hover = ref(0);
@@ -35,7 +36,7 @@ function setRating(n: number) {
         @mouseleave="hover = 0"
         @click="setRating(n)"
         class="leading-none transition disabled:cursor-default"
-        :class="[(hover || modelValue) >= n ? 'text-brand-500' : 'text-gray-300', fluid && 'py-1']"
+        :class="[(hover || modelValue) >= n ? (dark ? 'text-brand-400' : 'text-brand-500') : (dark ? 'text-white/25' : 'text-gray-300'), fluid && 'py-1']"
       >★</button>
     </div>
     <span v-if="!readonly && showValue" class="ml-2 text-sm text-gray-600 shrink-0 tabular-nums">{{ hover || modelValue }}/{{ max }}</span>

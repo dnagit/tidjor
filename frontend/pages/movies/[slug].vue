@@ -184,10 +184,16 @@ async function loadMine() {
   form.value = { rating: r.review.rating, title: r.review.title || '', content: r.review.content || '', hasSpoiler: r.review.hasSpoiler };
 }
 onMounted(() => watch(() => auth.isAuthenticated, (ok) => ok && loadMine(), { immediate: true }));
+// คะแนนที่กดไว้ก่อนเข้าสู่ระบบถูกส่งแล้ว (plugins/pending-ratings) → โหลดคะแนนของฉันใหม่
+const pendingRatings = usePendingRatings();
+watch(() => pendingRatings.items.value.length, (n, before) => { if (auth.isAuthenticated && n < (before || 0)) loadMine(); });
 function onRated(n: number, stats?: any) {
   myRating.value = n;
   form.value.rating = n;
   if (stats) Object.assign(liveStats, stats); // อัปเดตคะแนนเฉลี่ย/จำนวนโหวตบนหน้าทันที
+}
+function onNoted(content: string) {
+  form.value.content = content;
 }
 function openForm() {
   showForm.value = true;
@@ -255,6 +261,8 @@ const showFullOverview = ref(false);
 const showFullSynopsis = ref(false);
 const synopsisParas = computed(() => (m.synopsis || '').split(/\n\s*\n/).map((x: string) => x.trim()).filter(Boolean));
 function scrollTo(id: string) { document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+// ช่องให้คะแนนมี 2 จุด (มือถือ/เดสก์ท็อป) → เลื่อนไปจุดที่มองเห็น
+function scrollToRate() { scrollTo(document.getElementById('rate')?.offsetParent ? 'rate' : 'rate-md'); }
 </script>
 
 <template>
@@ -297,7 +305,7 @@ function scrollTo(id: string) { document.getElementById(id)?.scrollIntoView({ be
 
           <!-- คะแนน + ข้อมูลสั้น -->
           <div class="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3 md:mt-5">
-            <button type="button" class="flex items-center gap-2 rounded-xl bg-white/10 hover:bg-white/15 px-3 py-1.5 transition" @click="scrollTo('rate')">
+            <button type="button" class="flex items-center gap-2 rounded-xl bg-white/10 hover:bg-white/15 px-3 py-1.5 transition" @click="scrollToRate">
               <Icon name="star" filled class="w-5 h-5 md:w-6 md:h-6 text-brand-400" />
               <span class="text-xl md:text-2xl font-bold">{{ liveStats.ratingCount ? liveStats.averageRating.toFixed(1) : '–' }}</span>
               <span class="text-xs text-white/60 leading-tight text-left">/10<br />{{ liveStats.ratingCount }} โหวต</span>
@@ -343,6 +351,11 @@ function scrollTo(id: string) { document.getElementById(id)?.scrollIntoView({ be
             <NuxtLink v-for="g in m.genres" :key="g.id" :to="landingPath({ type: isTv ? 'tv' : 'movie', genre: g.slug })" class="rounded-full bg-white/10 hover:bg-white/20 px-2.5 py-0.5 text-xs text-white/80 hover:text-white transition">{{ g.nameTh }}</NuxtLink>
           </div>
 
+          <!-- ให้คะแนน (เดสก์ท็อป: ใต้ชื่อเรื่อง) -->
+          <div class="hidden md:block mt-5 mb-5 max-w-xl">
+            <QuickRate anchor-id="rate-md" dark :movie="m" :my-rating="myRating" :has-text="!!form.content" @rated="onRated" @noted="onNoted" @write="openForm" />
+          </div>
+
           <!-- เรื่องย่อ (เดสก์ท็อปอยู่ในส่วนหัว) -->
           <p v-if="m.tagline" class="hidden md:block italic text-white/60 mt-5">"{{ m.tagline }}"</p>
           <p v-if="m.overview" class="hidden md:block text-white/85 leading-relaxed mt-2 max-w-3xl">{{ m.overview }}</p>
@@ -375,6 +388,10 @@ function scrollTo(id: string) { document.getElementById(id)?.scrollIntoView({ be
           <Icon name="pen" class="w-4 h-4" /> รีวิว
         </button>
       </div>
+      <!-- ให้คะแนน (มือถือ: เต็มความกว้าง ใต้ปุ่มหลัก) -->
+      <div class="relative md:hidden px-4 pb-5">
+        <QuickRate anchor-id="rate" dark :movie="m" :my-rating="myRating" :has-text="!!form.content" @rated="onRated" @noted="onNoted" @write="openForm" />
+      </div>
     </section>
 
     <!-- ===== เนื้อหา ===== -->
@@ -405,7 +422,6 @@ function scrollTo(id: string) { document.getElementById(id)?.scrollIntoView({ be
 
         <div class="lg:hidden"><WatchProviders :providers="m.watchProviders" :title="m.titleTh || m.title" :is-tv="isTv" /></div>
 
-        <div id="rate" class="scroll-mt-28"><QuickRate :movie="m" :my-rating="myRating" @rated="onRated" @write="openForm" /></div>
 
         <ClipRow :clips="clips?.items || []" />
 

@@ -1,9 +1,8 @@
 <script setup lang="ts">
 // หนัง/ซีรีส์แห่งปี 2026 — โหวตจากสมาชิกจริง (ไม่นับ AI) · ให้ดาวได้ทันที ยังไม่เข้าสู่ระบบก็กดได้
-// คะแนนที่กดก่อนเข้าสู่ระบบเก็บใน localStorage แล้วส่งให้อัตโนมัติเมื่อกลับมาหน้านี้หลังเข้าสู่ระบบ
+// คะแนนที่กดก่อนเข้าสู่ระบบเก็บไว้ (usePendingRatings) แล้วส่งให้อัตโนมัติหลังเข้าสู่ระบบ
 const YEAR = 2026;
 const PATH = '/best-2026';
-const PENDING_KEY = `tj_pending_best_${YEAR}`;
 const NOTE_MAX = 280;
 
 const route = useRoute();
@@ -23,17 +22,13 @@ const { data, error, refresh } = await useFetch<any>(`/api/best/${YEAR}`, {
 });
 if (error.value) throw createError({ statusCode: 503, statusMessage: 'โหลดข้อมูลไม่สำเร็จ ลองใหม่อีกครั้ง' });
 
-// ---------- คะแนนของฉัน + ที่กดไว้ก่อนเข้าสู่ระบบ ----------
-type Pending = { movieId: string; rating: number; content?: string; title: string; type: string };
+// ---------- คะแนนของฉัน + ที่กดไว้ก่อนเข้าสู่ระบบ (usePendingRatings — ส่งให้อัตโนมัติหลังเข้าสู่ระบบ) ----------
+const pending = usePendingRatings();
 const mine = ref<Record<string, { rating: number; hasText?: boolean }>>({});
-const pending = ref<Pending[]>([]);
 const toast = ref('');
 const noteFor = ref<string | null>(null); // เรื่องที่เปิดช่อง "ชอบอะไรในเรื่องนี้?"
 const note = ref('');
 const sending = ref(false);
-
-const loadPending = () => { try { pending.value = JSON.parse(localStorage.getItem(PENDING_KEY) || '[]'); } catch { pending.value = []; } };
-const savePending = () => (pending.value.length ? localStorage.setItem(PENDING_KEY, JSON.stringify(pending.value)) : localStorage.removeItem(PENDING_KEY));
 const say = (t: string, ms = 3500) => { toast.value = t; setTimeout(() => { if (toast.value === t) toast.value = ''; }, ms); };
 
 async function loadMine() {
@@ -42,28 +37,13 @@ async function loadMine() {
   if (r?.ratings) mine.value = { ...mine.value, ...r.ratings };
 }
 
-// เข้าสู่ระบบแล้วกลับมา → ส่งคะแนนที่ค้างไว้ให้
-async function flushPending() {
-  if (!pending.value.length || !(await auth.ensure())) return;
-  let ok = 0;
-  for (const p of [...pending.value]) {
-    try {
-      const r = await api.post<any>('/api/reviews', { movieId: p.movieId, rating: p.rating, ...(p.content ? { content: p.content } : {}) });
-      earned(r?.coins);
-      pending.value = pending.value.filter((x) => x.movieId !== p.movieId);
-      ok++;
-    } catch { /* เก็บไว้ลองใหม่ครั้งหน้า */ }
-  }
-  savePending();
-  if (ok) { say(`✓ บันทึกคะแนนที่ให้ไว้ ${ok} เรื่องแล้ว ขอบคุณที่ร่วมโหวต!`, 6000); track('best_vote_flush', { count: ok }); refresh(); }
-}
-
 onMounted(async () => {
-  loadPending();
-  for (const p of pending.value) mine.value[p.movieId] = { rating: p.rating, hasText: !!p.content };
-  await flushPending();
+  pending.load();
+  for (const p of pending.items.value) mine.value[p.movieId] = { rating: p.rating, hasText: !!p.content };
   await loadMine();
 });
+// ส่งคะแนนที่ค้างไว้เสร็จ (plugins/pending-ratings) → โหลดอันดับใหม่
+watch(() => pending.items.value.length, (n, before) => { if (auth.isAuthenticated && n < (before || 0)) { refresh(); loadMine(); } });
 watch(type, () => { noteFor.value = null; loadMine(); });
 
 async function rate(m: any, n: number) {
@@ -72,8 +52,7 @@ async function rate(m: any, n: number) {
   note.value = '';
   track('best_vote', { item_id: m.slug, rating: n, logged_in: auth.isAuthenticated });
   if (!(await auth.ensure())) {
-    pending.value = [...pending.value.filter((x) => x.movieId !== m.id), { movieId: m.id, rating: n, title: m.titleTh || m.title, type: type.value }];
-    savePending();
+    pending.put({ movieId: m.id, rating: n, title: m.titleTh || m.title });
     return;
   }
   try {
@@ -89,8 +68,7 @@ async function sendNote(m: any) {
   const rating = mine.value[m.id]?.rating;
   if (!content || !rating) return;
   if (!auth.isAuthenticated) {
-    pending.value = pending.value.map((x) => (x.movieId === m.id ? { ...x, content } : x));
-    savePending();
+    pending.note(m.id, content);
     mine.value[m.id] = { rating, hasText: true };
     noteFor.value = null;
     return;
@@ -109,7 +87,7 @@ async function sendNote(m: any) {
 }
 
 const loginNext = computed(() => `${PATH}${type.value === 'tv' ? '?type=tv' : ''}`);
-const pendingHere = computed(() => pending.value.length);
+const pendingHere = computed(() => pending.items.value.length);
 
 // ---------- ค้นหาเรื่องที่ไม่อยู่ในรายการ ----------
 const q = ref('');

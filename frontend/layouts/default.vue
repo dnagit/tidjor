@@ -9,6 +9,7 @@
     <MobileTabBar />
     <ClipPlayer />
     <CoinToast />
+    <FlashToast />
     <CookieBanner />
   </div>
 </template>
