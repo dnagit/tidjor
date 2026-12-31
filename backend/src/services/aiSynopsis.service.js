@@ -9,7 +9,7 @@ import { costReport, writeJson } from './claude.js';
 //   - Wikipedia ไทย/อังกฤษ/ภาษาต้นฉบับ — หาหน้าจากรหัส Wikidata ที่ TMDB ให้ (ไม่หยิบผิดเรื่อง)
 //   ข้อมูลน้อยเกินไป → ไม่เขียน (ไม่แต่งเพิ่ม) แล้วลองใหม่ภายหลัง
 //   หน้าเว็บแสดงป้าย "เรียบเรียงโดย AI" · แอดมินแก้เองได้ (synopsisAi → false)
-// Haiku เรื่องละ ~$0.002 · cron ทำวันละ AI_SYNOPSIS_LIMIT เรื่อง (ค่าเริ่ม 40) เรื่องดัง/ใหม่ก่อน
+// Haiku เรื่องละ ~$0.002 · cron ทำวันละ AI_SYNOPSIS_LIMIT เรื่อง (ค่าเริ่ม 40) เรื่องใกล้ฉาย/เพิ่งฉายก่อน แล้วเรื่องกำลังออน
 // ============================================================
 
 const MODEL = process.env.AI_SYNOPSIS_MODEL || 'claude-haiku-5-5';
@@ -138,7 +138,7 @@ async function write(m, sources) {
   return text;
 }
 
-async function candidates(limit, slug) {
+async function candidates(limit, slug, soonOnly = false) {
   const select = {
     id: true, tmdbId: true, mediaType: true, slug: true, title: true, titleTh: true, originalTitle: true,
     originalLanguage: true, overview: true, releaseDate: true, updatedAt: true,
@@ -151,8 +151,15 @@ async function candidates(limit, slug) {
     WHERE "isPublished" AND "posterUrl" IS NOT NULL AND "tmdbId" IS NOT NULL AND synopsis IS NULL
       AND ("synopsisAt" IS NULL OR "synopsisAt" < ${retry})
       AND ("reviewCount" > 0 OR "releaseDate" >= ${since} OR "latestSeasonAt" >= ${since})
+      AND (${!soonOnly} OR ("releaseDate" BETWEEN now() - interval '30 days' AND now() + interval '90 days')
+        OR ("latestSeasonAt" BETWEEN now() - interval '30 days' AND now() + interval '90 days'))
     ORDER BY
-      -- กำลังออน (อยู่ในตาราง /schedule) ก่อน แล้วเรื่องที่มีรีวิว
+      -- ใกล้ฉาย/เพิ่งฉาย ก่อน (ช่วงที่คนค้น "เรื่องย่อ" มากที่สุด)
+      coalesce(("releaseDate" BETWEEN now() - interval '30 days' AND now() + interval '90 days')
+        OR ("latestSeasonAt" BETWEEN now() - interval '30 days' AND now() + interval '90 days'), false) DESC,
+      -- ชื่อไทยก่อน (คนไทยค้นเรื่องที่มีชื่อไทย)
+      (coalesce("titleTh", '') ~ '[ก-๙]' OR title ~ '[ก-๙]') DESC,
+      -- กำลังออน (อยู่ในตาราง /schedule) แล้วเรื่องที่มีรีวิว
       coalesce(cardinality("airDays") > 0 OR "nextEpisodeAt" >= now() - interval '7 days', false) DESC,
       ("reviewCount" > 0) DESC,
       -- เรื่องที่คนไทยดู: มีชื่อไทย / ซีรีส์เกาหลี ไทย จีน ญี่ปุ่น ก่อนเรื่องดังระดับโลก
@@ -166,9 +173,17 @@ async function candidates(limit, slug) {
 }
 
 // dryRun: เขียนแต่ไม่บันทึก แสดงผลใน log
-export async function writeSynopses({ limit = Number(process.env.AI_SYNOPSIS_LIMIT || 40), slug = '', dryRun = false } = {}) {
+// soon: เฉพาะเรื่องใกล้ฉาย/เพิ่งฉาย · listOnly: แสดงรายชื่อที่จะเขียน ไม่เรียก AI
+export async function writeSynopses({ limit = Number(process.env.AI_SYNOPSIS_LIMIT || 40), slug = '', dryRun = false, soon = false, listOnly = false } = {}) {
+  if (listOnly) {
+    const list = await candidates(limit, slug, soon);
+    const d = (x) => (x ? new Date(x).toISOString().slice(0, 10) : '-');
+    for (const m of list) console.log(`${m.mediaType === 'tv' ? 'ซีรีส์' : 'หนัง '}  ${d(m.releaseDate)}  ${m.titleTh || m.title}  (/${m.mediaType === 'tv' ? 'series' : 'movies'}/${m.slug})`);
+    log(`${list.length} เรื่อง`);
+    return { written: 0 };
+  }
   if (!process.env.ANTHROPIC_API_KEY) { log('ข้าม: ยังไม่ได้ตั้ง ANTHROPIC_API_KEY'); return { written: 0 }; }
-  const list = await candidates(limit, slug);
+  const list = await candidates(limit, slug, soon);
   log(`จะเขียนเรื่องย่อละเอียด ${list.length} เรื่อง${dryRun ? ' (ทดลอง ไม่บันทึก)' : ''}`);
   let written = 0;
   let thin = 0;

@@ -24,6 +24,8 @@ import { syncAirSchedule } from '../src/services/airSchedule.service.js';
 //   node scripts/syncTmdb.js overviews 500     # AI แปลเรื่องย่อไทย ให้เรื่องใกล้ออนที่ยังไม่มี (cron ทำวันละ 150)
 //   node scripts/syncTmdb.js synopsis 100      # AI เรียบเรียงเรื่องย่อละเอียดจาก TMDB+Wikipedia (cron ทำวันละ 40)
 //   node scripts/syncTmdb.js synopsis --slug a,b --dry   # เฉพาะเรื่อง / ทดลองไม่บันทึก
+//   node scripts/syncTmdb.js synopsis 300 --soon         # เฉพาะเรื่องใกล้ฉาย/เพิ่งฉาย (ฉายใน 90 วัน หรือเพิ่งฉาย 30 วัน)
+//   node scripts/syncTmdb.js synopsis 300 --soon --list  # ดูรายชื่อก่อน ไม่เรียก AI ไม่เสียเงิน
 //   node scripts/syncTmdb.js titles 5000      # ชื่อที่ไม่ใช่ไทย/อังกฤษ → ชื่ออังกฤษ (TMDB ก่อน ไม่มีค่อย AI แปล) (cron ทำวันละ 300)
 //   node scripts/syncTmdb.js reslug           # เปลี่ยน URL ตัวเลข (tv-2026-tv-123) เป็นชื่อเรื่อง เมื่อ TMDB มีชื่อละตินแล้ว (cron ทำทุกวัน)
 //   node scripts/syncTmdb.js refresh 3         # อัปเดตเรื่องที่ TMDB แจ้งว่าเปลี่ยนใน 3 วัน (cron ทำทุกวัน)
@@ -70,6 +72,8 @@ async function main() {
         limit: Number(pagesArg) || 40,
         slug: i > 0 ? process.argv[i + 1] : '',
         dryRun: process.argv.includes('--dry'),
+        soon: process.argv.includes('--soon'),
+        listOnly: process.argv.includes('--list'),
       });
       break;
     }
